@@ -74,14 +74,14 @@ export default function LandingPage() {
           AllIn 2.0 · Privacy-Preserving Group Planning
         </span>
 
-        <h1 className="max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl lg:text-7xl">
+        <h1 className="max-w-4xl text-4xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-6xl lg:text-7xl">
           Group plans everyone can{" "}
           <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent">
             actually say yes to.
           </span>
         </h1>
 
-        <p className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+        <p className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
           Coordinate group dining and outings without awkward budget reveals.
           Encrypted individual constraints, AI-assisted drafting, Swiggy MCP
           evidence, and unanimous version-bound consent.
@@ -97,7 +97,7 @@ export default function LandingPage() {
           </Link>
           <Link
             href="/integrations"
-            className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+            className="flex items-center gap-2 rounded-xl border border-black/15 bg-black/5 px-6 py-3 text-sm font-semibold text-zinc-900 transition hover:bg-black/10 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
           >
             <Plug className="h-4 w-4 text-amber-400" />
             <span>Swiggy MCP Hub</span>
@@ -115,15 +115,15 @@ export default function LandingPage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="rounded-2xl border border-white/10 bg-zinc-900/60 p-6 backdrop-blur-sm"
+              className="rounded-2xl border border-black/10 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/60"
             >
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
                 <Icon className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-semibold text-white">
+              <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
                 {pillar.title}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {pillar.description}
               </p>
             </motion.div>
@@ -136,9 +136,9 @@ export default function LandingPage() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.5 }}
-        className="mt-24 rounded-3xl border border-white/10 bg-gradient-to-br from-zinc-900/90 to-zinc-950 p-8 sm:p-12"
+        className="mt-24 rounded-3xl border border-black/10 bg-white/80 p-8 shadow-sm dark:border-white/10 dark:bg-gradient-to-br dark:from-zinc-900/90 dark:to-zinc-950 sm:p-12"
       >
-        <div className="mb-8 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
+        <div className="mb-8 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
           <Cpu className="h-4 w-4" />
           <span>How AllIn Works</span>
         </div>
@@ -146,15 +146,15 @@ export default function LandingPage() {
           {STEPS.map((s) => (
             <div
               key={s.step}
-              className="rounded-2xl border border-white/5 bg-white/[0.02] p-5"
+              className="rounded-2xl border border-black/5 bg-black/[0.02] p-5 dark:border-white/5 dark:bg-white/[0.02]"
             >
-              <span className="font-mono text-xs font-bold text-amber-400">
+              <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400">
                 {s.step}
               </span>
-              <h3 className="mt-2 text-sm font-semibold text-white">
+              <h3 className="mt-2 text-sm font-semibold text-zinc-900 dark:text-white">
                 {s.title}
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {s.detail}
               </p>
             </div>
