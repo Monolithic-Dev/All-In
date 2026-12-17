@@ -1,0 +1,36 @@
+PASS: 26 unique operations, 34 component schemas, refs and auth write headers; sample strictness
+PASS: 13 SQL table names checked structurally (not executed), 50 test IDs, 8 new runbooks, 14 start links
+PASS: all 37 original files preserved byte-for-byte
+LIMITATION: not an OpenAPI full conformance check, not a database migration or product test, no real MCP access.
+
+Reference tests exit 0
+test_a_passes (__main__.ReferenceTests.test_a_passes) ... ok
+test_boundary (__main__.ReferenceTests.test_boundary) ... ok
+test_capacity_unknown (__main__.ReferenceTests.test_capacity_unknown) ... ok
+test_diet_unknown (__main__.ReferenceTests.test_diet_unknown) ... ok
+test_expiry (__main__.ReferenceTests.test_expiry) ... ok
+test_minimal_change (__main__.ReferenceTests.test_minimal_change) ... ok
+test_missing_tax (__main__.ReferenceTests.test_missing_tax) ... ok
+test_negative_rejected (__main__.ReferenceTests.test_negative_rejected) ... ok
+test_no_permission (__main__.ReferenceTests.test_no_permission) ... ok
+test_no_plan (__main__.ReferenceTests.test_no_plan) ... ok
+test_one_paise_over (__main__.ReferenceTests.test_one_paise_over) ... ok
+test_original_fails (__main__.ReferenceTests.test_original_fails) ... ok
+test_paid_excluded (__main__.ReferenceTests.test_paid_excluded) ... ok
+test_repair (__main__.ReferenceTests.test_repair) ... ok
+test_return_boundary (__main__.ReferenceTests.test_return_boundary) ... ok
+test_return_late (__main__.ReferenceTests.test_return_late) ... ok
+test_roster_order_invariant (__main__.ReferenceTests.test_roster_order_invariant) ... ok
+test_too_few_seats (__main__.ReferenceTests.test_too_few_seats) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+
+Economics checks exit 0
+low: contribution=-1766.00, completions=4.00, GOV=-4800.00, break-even=0.6905
+base: contribution=715.00, completions=45.50, GOV=61600.00, break-even=0.3429
+high: contribution=8625.00, completions=125.00, GOV=212500.00, break-even=0.2788
+passday_comparator: contribution=183.00, completions=31.50, GOV=47250.00, break-even=0.3308
+4 hypothetical arithmetic checks passed; no measured economics.

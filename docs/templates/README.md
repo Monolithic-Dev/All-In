@@ -1,0 +1,2 @@
+# Data templates
+All research CSVs header-only. Economics hypotheses and JSON fixture labelled fictional. Use consent doc03. Store real responses in restricted separate research folder outside repo, delete raw within 30 days; no identities. survey.csv one consenting response; incidents.csv distinct incidents, possible duplicates; concept_tasks.csv paired task outcomes; venues.csv permissioned evidence; economic_inputs.csv hypothetical scenarios; demo_scenario.json synthetic fixture used by reference verification.

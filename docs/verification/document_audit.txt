@@ -1,0 +1,5 @@
+16 December 2026 — documentation integrity check
+26 Markdown files: all relative links resolved; fenced code/diagram delimiters balanced.
+Four primary-research CSV templates header-only: no empirical responses fabricated.
+18 synthetic reference-rule tests passed; 4 Decimal arithmetic scenarios reproduced.
+Scope: offline documentation, fixture arithmetic and minimal feasibility reference. Not application, TypeScript SDK, actual OAuth, database, UI, security, concurrency or live provider tests. No real transactions. App implementation gates remain pending.

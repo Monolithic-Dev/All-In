@@ -1,0 +1,16 @@
+{
+  "mode":"FIXTURE","statement":"All venues, prices, facts, students and times are fictional. No actual booking.",
+  "clock":"2026-12-19T05:30:00Z","eventExpiry":"2026-12-19T09:00:00Z",
+  "original":{"venueId":"original","startAt":"2026-12-19T07:00:00Z","label":"Saturday lunch"},
+  "members":[
+    {"id":"m1","capPaise":25000},{"id":"m2","capPaise":30000},{"id":"m3","capPaise":35000},
+    {"id":"m4","capPaise":50000},{"id":"m5","capPaise":60000},{"id":"m6","capPaise":80000}
+  ],
+  "memberDefaults":{"permitted":true,"earliest":"2026-12-19T05:45:00Z","latest":"2026-12-19T09:30:00Z","outboundUpperMin":45,"restrictions":["vegetarian"],"acceptedMealTypes":["complete_lunch"]},
+  "candidates":[
+    {"venueId":"original","label":"Original (fictional)","startAt":"2026-12-19T07:00:00Z","mealPaise":51000,"taxPaise":0,"mandatoryPaise":0,"bookingPaise":0,"travelPaise":4000,"durationMin":60,"returnUpperMin":60,"bufferMin":15,"capacity":6,"slotKnown":true,"dietKnown":true,"mealAdequate":true,"validUntil":"2026-12-19T08:00:00Z"},
+    {"venueId":"a","label":"Bistro A (fictional)","startAt":"2026-12-19T07:00:00Z","mealPaise":19900,"taxPaise":0,"mandatoryPaise":0,"bookingPaise":0,"travelPaise":4000,"durationMin":60,"returnUpperMin":60,"bufferMin":15,"capacity":6,"slotKnown":true,"dietKnown":true,"mealAdequate":true,"validUntil":"2026-12-19T08:00:00Z"},
+    {"venueId":"b","label":"Bistro B (fictional)","startAt":"2026-12-19T07:15:00Z","mealPaise":19500,"taxPaise":0,"mandatoryPaise":0,"bookingPaise":0,"travelPaise":4500,"durationMin":50,"returnUpperMin":50,"bufferMin":15,"capacity":6,"slotKnown":true,"dietKnown":true,"mealAdequate":true,"validUntil":"2026-12-19T08:00:00Z"}
+  ],
+  "change":{"venueId":"a","mealPaise":25900,"genericNotice":"Menu evidence changed; previous approval no longer applies."}
+}
