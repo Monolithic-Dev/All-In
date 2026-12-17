@@ -1,0 +1,49 @@
+import { z } from "zod";
+import { getMeView, upsertMyConstraints } from "@/domains/occasions/service";
+import { assertSameOrigin, requireActor } from "@/server/http/auth";
+import {
+  errorResponse,
+  getRequestId,
+  jsonResponse,
+} from "@/server/http/response";
+import { parseJsonBody } from "@/server/http/validation";
+
+const constraintsSchema = z.object({
+  budgetMaxPaise: z.number().int().min(100).max(10_000_000),
+  dietaryTags: z.array(z.string().trim().min(1).max(32)).max(10),
+  timeWindowStartIso: z.string().datetime(),
+  timeWindowEndIso: z.string().datetime(),
+  adultConsentConfirmed: z.literal(true),
+});
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const requestId = getRequestId(request);
+  try {
+    const { id } = await context.params;
+    const actor = await requireActor(id);
+    const me = await getMeView(id, actor.memberId);
+    return jsonResponse(me, 200, requestId);
+  } catch (err) {
+    return errorResponse(err, requestId);
+  }
+}
+
+export async function PUT(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const requestId = getRequestId(request);
+  try {
+    assertSameOrigin(request);
+    const { id } = await context.params;
+    const actor = await requireActor(id);
+    const body = await parseJsonBody(request, constraintsSchema);
+    const result = await upsertMyConstraints(id, actor.memberId, body);
+    return jsonResponse(result, 200, requestId);
+  } catch (err) {
+    return errorResponse(err, requestId);
+  }
+}
