@@ -1,5 +1,8 @@
+import { desc } from "drizzle-orm";
 import { z } from "zod";
 import { createOccasion } from "@/domains/occasions/service";
+import { getDb } from "@/server/db";
+import { occasion } from "@/server/db/schema";
 import { assertSameOrigin, SESSION_COOKIE_NAME } from "@/server/http/auth";
 import {
   errorResponse,
@@ -15,6 +18,31 @@ const createOccasionSchema = z.object({
   plannedStartIso: z.string().datetime(),
   approvedContext: z.literal(true),
 });
+
+export async function GET(request: Request) {
+  const requestId = getRequestId(request);
+  try {
+    const db = getDb();
+    const rows = await db
+      .select({
+        id: occasion.id,
+        title: occasion.title,
+        areaLabel: occasion.areaLabel,
+        targetSize: occasion.targetSize,
+        state: occasion.state,
+        rev: occasion.rev,
+        mode: occasion.mode,
+        createdAt: occasion.createdAt,
+      })
+      .from(occasion)
+      .orderBy(desc(occasion.createdAt))
+      .limit(12);
+
+    return jsonResponse({ occasions: rows }, 200, requestId);
+  } catch (err) {
+    return errorResponse(err, requestId);
+  }
+}
 
 export async function POST(request: Request) {
   const requestId = getRequestId(request);

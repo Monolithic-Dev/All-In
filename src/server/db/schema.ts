@@ -334,3 +334,21 @@ export const idempotency = pgTable(
     }).onDelete("cascade"),
   ],
 );
+
+export const userAccount = pgTable("user_account", {
+  id: uuid("id").primaryKey(),
+  email: varchar("email", { length: 160 }).notNull().unique(),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  defaultArea: varchar("default_area", { length: 80 })
+    .notNull()
+    .default("Indiranagar, Bengaluru"),
+  defaultBudgetPaise: integer("default_budget_paise").notNull().default(60000),
+  dietaryPreferences: jsonb("dietary_preferences").notNull().default([]),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
