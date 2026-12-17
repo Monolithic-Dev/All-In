@@ -1,10 +1,24 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { Navbar } from "@/components/Navbar";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "AllIn — Privacy-Preserving Group Dining & Event Planner",
+  title: "AllIn — AI-Powered Privacy-Preserving Group Dining & Outing Planner",
   description:
-    "Deterministic, evidence-backed group dining and outing coordination with zero private disclosure.",
+    "Coordinate group dining and outings with encrypted private constraints, AI-assisted planning, Swiggy MCP evidence, and unanimous consent.",
 };
 
 export default function RootLayout({
@@ -13,8 +27,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-stone-950 text-stone-100 antialiased selection:bg-amber-500/30 selection:text-amber-100">
+    <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
+      <body className="min-h-screen bg-[#09090b] font-sans text-zinc-100 antialiased selection:bg-amber-500/30 selection:text-amber-100">
+        <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.14),transparent)]" />
+        <Navbar />
         {children}
       </body>
     </html>

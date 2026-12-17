@@ -8,6 +8,13 @@
       "when": 1797495930970,
       "tag": "0000_premium_steel_serpent",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797498116540,
+      "tag": "0001_left_edwin_jarvis",
+      "breakpoints": true
     }
   ]
 }
