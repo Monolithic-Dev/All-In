@@ -31,6 +31,7 @@ describe("Server Environment Validation", () => {
   });
 
   it("parses valid configuration", () => {
+    delete process.env.APP_KEY_ID;
     process.env.DATABASE_URL = "postgresql://localhost:5432/test";
     process.env.APP_ENCRYPTION_KEY = "a".repeat(64);
     process.env.APP_HMAC_KEY = "b".repeat(64);
