@@ -27,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
-      <body className="min-h-screen bg-[#09090b] font-sans text-zinc-100 antialiased selection:bg-amber-500/30 selection:text-amber-100">
+    <html lang="en" className={`dark ${jakarta.variable} ${mono.variable}`}>
+      <body className="min-h-screen font-sans antialiased selection:bg-amber-500/30 selection:text-amber-100">
         <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.14),transparent)]" />
         <Navbar />
         {children}

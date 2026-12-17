@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles, LayoutDashboard, Plug, User, LogIn } from "lucide-react";
+import { LayoutDashboard, Plug, User, LogIn } from "lucide-react";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_LINKS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -14,17 +15,17 @@ export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#09090b]/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-black/10 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#09090b]/80">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 text-zinc-950 shadow-lg shadow-amber-500/20">
-            <Sparkles className="h-4 w-4" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-xs font-extrabold tracking-tighter text-zinc-950 shadow-lg shadow-amber-500/20">
+            AI
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">
+          <span className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">
             AllIn
           </span>
-          <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300 sm:inline-block">
-            2.0
+          <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300 sm:inline-block">
+            Enterprise
           </span>
         </Link>
 
@@ -38,8 +39,8 @@ export function Navbar() {
                 href={item.href}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition sm:text-sm ${
                   active
-                    ? "bg-white/10 text-amber-300"
-                    : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+                    ? "bg-black/5 text-amber-600 dark:bg-white/10 dark:text-amber-300"
+                    : "text-zinc-600 hover:bg-black/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -48,9 +49,11 @@ export function Navbar() {
             );
           })}
 
+          <ThemeToggle />
+
           <Link
             href="/login"
-            className="ml-2 flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 shadow-md shadow-amber-500/20 transition hover:brightness-110 sm:text-sm"
+            className="ml-1 flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 shadow-md shadow-amber-500/20 transition hover:brightness-110 sm:text-sm"
           >
             <LogIn className="h-3.5 w-3.5" />
             <span>Sign In</span>
