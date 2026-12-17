@@ -1,0 +1,23 @@
+import { runSolve } from "@/domains/occasions/service";
+import { assertSameOrigin, requireActor } from "@/server/http/auth";
+import {
+  errorResponse,
+  getRequestId,
+  jsonResponse,
+} from "@/server/http/response";
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const requestId = getRequestId(request);
+  try {
+    assertSameOrigin(request);
+    const { id } = await context.params;
+    await requireActor(id);
+    const result = await runSolve(id);
+    return jsonResponse(result, 200, requestId);
+  } catch (err) {
+    return errorResponse(err, requestId);
+  }
+}
