@@ -1,0 +1,44 @@
+import { describe, it, expect, afterAll } from "vitest";
+import { closeDb } from "@/server/db";
+import {
+  createOccasion,
+  issueInvite,
+  purgeOccasion,
+  redeemInvite,
+  withdrawMember,
+} from "@/domains/occasions/service";
+
+describe("Phase 02 Identity & Privacy Integration", () => {
+  afterAll(async () => {
+    await closeDb();
+  });
+
+  it("enforces host-only invite/purge and member withdrawal", async () => {
+    const host = await createOccasion({
+      title: "Privacy Test Dinner",
+      areaLabel: "Koramangala",
+      targetSize: 3,
+      plannedStartIso: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      approvedContext: true,
+    });
+
+    const inv = await issueInvite(host.occasionId, host.memberId);
+    const guest = await redeemInvite(inv.inviteToken);
+
+    // Guest cannot issue invite or purge occasion
+    await expect(issueInvite(host.occasionId, guest.memberId)).rejects.toThrow(
+      /Only the active host/,
+    );
+    await expect(purgeOccasion(host.occasionId, guest.memberId)).rejects.toThrow(
+      /Only the active host/,
+    );
+
+    // Guest can withdraw
+    const w = await withdrawMember(host.occasionId, guest.memberId);
+    expect(w.withdrawn).toBe(true);
+
+    // Host can purge occasion cleanly
+    const p = await purgeOccasion(host.occasionId, host.memberId);
+    expect(p.purged).toBe(true);
+  });
+});

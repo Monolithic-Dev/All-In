@@ -878,3 +878,77 @@ export async function issueSimulatedReceipt(
     };
   });
 }
+
+export async function withdrawMember(occasionId: string, memberId: string) {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [m] = await tx
+      .select()
+      .from(member)
+      .where(and(eq(member.occasionId, occasionId), eq(member.id, memberId)))
+      .limit(1);
+
+    if (!m) {
+      throw new AppError(404, "MEMBER_NOT_FOUND", "Member not found.");
+    }
+    if (m.role === "HOST") {
+      throw new AppError(
+        409,
+        "HOST_CANNOT_WITHDRAW",
+        "Host cannot withdraw; purge the occasion instead.",
+      );
+    }
+
+    const now = new Date();
+    await tx
+      .update(member)
+      .set({ status: "WITHDRAWN" })
+      .where(eq(member.id, memberId));
+
+    await tx
+      .update(session)
+      .set({ revokedAt: now })
+      .where(eq(session.memberId, memberId));
+
+    await tx
+      .delete(privateInput)
+      .where(eq(privateInput.memberId, memberId));
+
+    await tx
+      .update(occasion)
+      .set({ state: "STALE", updatedAt: now })
+      .where(eq(occasion.id, occasionId));
+
+    return { withdrawn: true };
+  });
+}
+
+export async function purgeOccasion(occasionId: string, actorMemberId: string) {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [host] = await tx
+      .select()
+      .from(member)
+      .where(
+        and(
+          eq(member.occasionId, occasionId),
+          eq(member.id, actorMemberId),
+          eq(member.role, "HOST"),
+          eq(member.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+
+    if (!host) {
+      throw new AppError(403, "FORBIDDEN", "Only the active host can purge.");
+    }
+
+    await tx
+      .update(occasion)
+      .set({ batchId: null, currentPlanId: null })
+      .where(eq(occasion.id, occasionId));
+
+    await tx.delete(occasion).where(eq(occasion.id, occasionId));
+    return { purged: true };
+  });
+}
