@@ -252,7 +252,7 @@ export async function getSharedView(occasionId: string) {
     .from(member)
     .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
 
-  let activePlanSummary: SharedPlanSummary | null = null;
+  let activePlanSummary: (SharedPlanSummary & { planId: string }) | null = null;
   let receiptSummary: { reference: string; createdAt: string; publicSummary: unknown } | null = null;
 
   if (occ.currentPlanId) {
@@ -263,7 +263,7 @@ export async function getSharedView(occasionId: string) {
       .limit(1);
 
     if (p) {
-      activePlanSummary = p.sharedPlanJson as SharedPlanSummary;
+      activePlanSummary = { planId: p.id, ...(p.sharedPlanJson as SharedPlanSummary) };
       const [rec] = await db
         .select()
         .from(simReceipt)
@@ -557,7 +557,7 @@ export async function registerLocalMcpEvidence(occasionId: string) {
   return registerFixtureEvidence(occasionId, facts);
 }
 
-export async function runSolve(occasionId: string) {
+export async function runSolve(occasionId: string, expectedRev?: number) {
   const db = getDb();
 
   return db.transaction(async (tx) => {
@@ -569,6 +569,9 @@ export async function runSolve(occasionId: string) {
 
     if (!occ) {
       throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+    }
+    if (expectedRev !== undefined && occ.rev !== expectedRev) {
+      throw new AppError(409, "STALE_REVISION", `Occasion revision mismatch. Expected ${occ.rev}, got ${expectedRev}.`);
     }
     if (!occ.batchId) {
       throw new AppError(
