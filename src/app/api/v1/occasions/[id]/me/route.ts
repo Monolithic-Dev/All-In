@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getMeView, upsertMyConstraints } from "@/domains/occasions/service";
+import { getMeView, upsertMyConstraints, withdrawMember } from "@/domains/occasions/service";
 import { assertSameOrigin, requireActor } from "@/server/http/auth";
 import {
   errorResponse,
@@ -46,5 +46,17 @@ export async function PUT(
     return jsonResponse(result, 200, requestId);
   } catch (err) {
     return errorResponse(err, requestId);
+  }
+}
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  const requestId = getRequestId(request);
+  try {
+    assertSameOrigin(request);
+    const { id } = await context.params;
+    const actor = await requireActor(id);
+    return jsonResponse(await withdrawMember(id, actor.memberId), 200, requestId);
+  } catch (error) {
+    return errorResponse(error, requestId);
   }
 }
