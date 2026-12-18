@@ -1,0 +1,5 @@
+"use client";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { JourneyStateCard } from "@/components/JourneyStateCard";
+export default function PlansPage() { const { id } = useParams<{ id: string }>(); const [plan, setPlan] = useState<{ venueName?: string; mealName?: string; slotStartIso?: string } | null>(null); useEffect(() => { void fetch(`/api/v1/occasions/${id}/shared`).then((r) => r.json()).then((body) => setPlan(body.activePlan)); }, [id]); return <JourneyStateCard title="Available plans" eyebrow="Plans · Evidence-backed" back={`/o/${id}`}><p>Plans are redacted shared candidates. Private budgets and individual assignments are never shown here.</p>{plan ? <div className="mt-5 rounded-xl border border-black/10 p-4 dark:border-white/10"><p className="font-semibold">{plan.venueName ?? "Selected venue"}</p><p>{plan.mealName ?? "Meal option"}</p><p className="text-xs">{plan.slotStartIso ? new Date(plan.slotStartIso).toLocaleString() : "Time slot pending"}</p></div> : <p className="mt-5">No active plan yet. Complete private inputs and evidence first.</p>}</JourneyStateCard>; }

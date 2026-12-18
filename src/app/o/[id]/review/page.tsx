@@ -1,0 +1,5 @@
+"use client";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { JourneyStateCard } from "@/components/JourneyStateCard";
+export default function ReviewPage() { const { id } = useParams<{ id: string }>(); const [assignment, setAssignment] = useState<{ venueName?: string; mealName?: string; totalCostPaise?: number } | null>(null); useEffect(() => { void fetch(`/api/v1/occasions/${id}/proposal/me`).then((r) => r.json()).then((body) => setAssignment(body.myAssignment)); }, [id]); return <JourneyStateCard title="Review your private breakdown" eyebrow="Review · Only you can see this" back={`/o/${id}`}>{assignment ? <div className="rounded-xl border border-black/10 p-4 dark:border-white/10"><p className="font-semibold">{assignment.venueName}</p><p>{assignment.mealName}</p><p className="mt-3 font-mono">₹{((assignment.totalCostPaise ?? 0) / 100).toFixed(2)}</p><p className="mt-3 text-xs">Your breakdown is private. Use the consent controls in the outing workspace to accept or decline the current revision.</p></div> : <p>No personal proposal is available yet.</p>}</JourneyStateCard>; }
