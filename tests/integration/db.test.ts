@@ -230,11 +230,13 @@ describe("Database Connectivity, Timeouts & Schema Constraints", () => {
       });
 
       await expect(
-        db
-          .update(occasion)
-          .set({ batchId: foreignBatchId })
-          .where(eq(occasion.id, occ1Id)),
-      ).rejects.toThrow();
+        db.transaction(async (tx) => {
+          await tx
+            .update(occasion)
+            .set({ batchId: foreignBatchId })
+            .where(eq(occasion.id, occ1Id));
+        }),
+      ).rejects.toThrow(/occasion_batch_scope/);
     } finally {
       await db.delete(occasion).where(eq(occasion.id, occ1Id));
       await db.delete(occasion).where(eq(occasion.id, occ2Id));
