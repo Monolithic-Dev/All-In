@@ -24,13 +24,13 @@
 **PR Title:** `feat(db): align Drizzle schema and migration with schema_reference.sql`
 **Description:** Add `CHECK` constraints (`target_size BETWEEN 2 AND 12`, `expires_at <= created_at + interval '24 hours'`), partial unique indexes (`member_one_active_host`, `plan_one_active`), and `DEFERRABLE INITIALLY DEFERRED` FKs for `occasion.batch_id` and `occasion.current_plan_id`.
 **Acceptance criteria:**
-- [ ] `src/server/db/schema.ts` and `drizzle/0002_*.sql` enforce partial unique host/active-plan indexes and check bounds.
-- [ ] `occasion.batch_id` and `occasion.current_plan_id` use deferrable scoped FKs matching `docs/contracts/schema_reference.sql`.
-- [ ] `pnpm db:migrate` applies cleanly on empty and existing test DBs, and integration tests verify constraints reject invalid rows.
+- [x] `src/server/db/schema.ts` and `drizzle/0002_cheerful_ben_urich.sql` enforce partial unique host/active-plan indexes and check bounds.
+- [x] `occasion.batch_id` and `occasion.current_plan_id` use deferrable scoped FKs matching `docs/contracts/schema_reference.sql`.
+- [ ] `pnpm db:migrate` applies cleanly on empty and existing test DBs, and integration tests verify constraints reject invalid rows. *(schema & SQL migration generated; live Postgres run pending DB connectivity)*
 **Verification:**
-- [ ] `pnpm db:migrate`
-- [ ] `pnpm test:integration -- tests/integration/db.test.ts`
-- [ ] `pnpm typecheck && pnpm build`
+- [ ] `pnpm db:migrate` *(pending local/Docker Postgres)*
+- [ ] `pnpm test:integration -- tests/integration/db.test.ts` *(pending local/Docker Postgres)*
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` (`schemaContract.test.ts` 5/5, all 7 unit files 25/25 pass)
 **Dependencies:** PR 00.1
 **Files likely touched:** `src/server/db/schema.ts`, `drizzle/0002_*.sql`, `drizzle/meta/*`, `tests/integration/db.test.ts`
 
