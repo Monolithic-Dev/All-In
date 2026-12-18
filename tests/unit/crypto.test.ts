@@ -17,6 +17,7 @@ describe("Security Crypto", () => {
       DATABASE_URL: "postgresql://localhost:5432/test",
       APP_ENCRYPTION_KEY: "a".repeat(64),
       APP_HMAC_KEY: "b".repeat(64),
+      ALLIN_CSRF_KEY: "c".repeat(64),
       APP_KEY_ID: "test-v1",
     };
   });
