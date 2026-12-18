@@ -28,6 +28,22 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* The product uses dark utility classes for its primary surfaces. Keep the
+   light theme readable by remapping those shared primitives at the theme
+   boundary instead of forcing every screen to duplicate color logic. */
+html:not(.dark) [class*="text-white"] { color: #18181b !important; }
+html:not(.dark) [class*="text-zinc-100"],
+html:not(.dark) [class*="text-zinc-200"],
+html:not(.dark) [class*="text-zinc-300"] { color: #27272a !important; }
+html:not(.dark) [class*="text-zinc-400"],
+html:not(.dark) [class*="text-zinc-500"] { color: #52525b !important; }
+html:not(.dark) [class*="bg-zinc-950"] { background-color: #ffffff !important; }
+html:not(.dark) [class*="bg-zinc-900"],
+html:not(.dark) [class*="bg-zinc-800"] { background-color: #ffffff !important; }
+html:not(.dark) [class*="border-white"] { border-color: rgba(24, 24, 27, 0.12) !important; }
+html:not(.dark) [class*="border-stone-800"],
+html:not(.dark) [class*="border-stone-700"] { border-color: rgba(24, 24, 27, 0.12) !important; }
+
 :focus-visible {
   outline: 2px solid #f59e0b;
   outline-offset: 3px;
