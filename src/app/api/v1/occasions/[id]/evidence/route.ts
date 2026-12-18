@@ -15,7 +15,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     if (actor.role !== "HOST") throw new AppError(403, "FORBIDDEN", "Only the host can register evidence.");
     assertCsrf(request, actor.csrf);
     const result = await registerLocalMcpEvidence(id);

@@ -14,7 +14,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    await requireActor(id);
+    await requireActor(id, request);
     const result = await runSolve(id);
     return jsonResponse(result, 200, requestId);
   } catch (err) {

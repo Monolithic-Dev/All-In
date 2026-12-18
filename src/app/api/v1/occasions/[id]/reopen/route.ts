@@ -11,7 +11,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     if (actor.role !== "HOST") throw new Error("Only the host can reopen an occasion.");
     assertCsrf(request, actor.csrf);
     const body = await parseJsonBody(request, schema);

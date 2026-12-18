@@ -43,7 +43,7 @@ export async function POST(
       throw new AppError(400, "INVALID_INPUT", "Invalid occasion ID.");
     }
     const id = parsedId.data;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     assertCsrf(request, actor.csrf);
     const body = await parseJsonBody(request, revisionSchema);
     const shared = await freezeRoster(id, actor.memberId, body.expectedRev);

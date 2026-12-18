@@ -11,7 +11,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     assertSameOrigin(request);
     const { id, planId } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     const body = await parseJsonBody(request, schema);
     if (!planId) throw new AppError(404, "PLAN_NOT_FOUND", "Plan not found.");
     return jsonResponse(await submitConsent(id, actor.memberId, body.expectedRev, body.decision), 200, requestId);

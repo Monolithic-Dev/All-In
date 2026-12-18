@@ -21,7 +21,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     const body = await parseJsonBody(request, consentSchema);
     const result = await submitConsent(
       id,
