@@ -257,6 +257,7 @@ describe("Occasion create, invite redeem, and Shared DTO contract", () => {
       occasionId: VALID_OCCASION_ID,
       memberId: VALID_MEMBER_ID,
       role: "HOST",
+      csrf: "csrf_test_token",
     });
 
     vi.spyOn(occasionsService, "getSharedView").mockResolvedValueOnce({

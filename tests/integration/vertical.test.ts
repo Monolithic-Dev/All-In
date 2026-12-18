@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { closeDb } from "@/server/db";
 import {
   createOccasion,
+  freezeRoster,
   getMeView,
   getSharedView,
   issueInvite,
@@ -42,20 +43,40 @@ describe("Phase 01 Vertical Slice Integration", () => {
     const winEnd = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
 
     await upsertMyConstraints(host.occasionId, host.memberId, {
-      budgetMaxPaise: 60000,
-      dietaryTags: ["veg"],
-      timeWindowStartIso: winStart,
-      timeWindowEndIso: winEnd,
-      adultConsentConfirmed: true,
+      expectedRev: host.rev,
+      budgetPaise: 60000,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["VEGETARIAN_ONLY"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 10000,
+      permitted: true,
+      confirmed: true,
     });
 
     await upsertMyConstraints(guest.occasionId, guest.memberId, {
-      budgetMaxPaise: 50000,
-      dietaryTags: ["veg"],
-      timeWindowStartIso: winStart,
-      timeWindowEndIso: winEnd,
-      adultConsentConfirmed: true,
+      expectedRev: guest.rev,
+      budgetPaise: 50000,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["VEGETARIAN_ONLY"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 10000,
+      permitted: true,
+      confirmed: true,
     });
+
+    const frozen = await freezeRoster(host.occasionId, host.memberId, host.rev);
+    expect(frozen.state).toBe("READY_TO_PLAN");
+    expect(frozen.rev).toBe(2);
 
     const slotStart = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     const slotEnd = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
