@@ -86,11 +86,11 @@
 **PR Title:** `feat(participants): add full SaveInput schema, expectedRev, and host roster freeze`
 **Description:** Upgrade `GET/PUT /api/v1/occasions/:id/me` with `expectedRev` and full private input fields, and add `POST /api/v1/occasions/:id/freeze` (`T14`, `T15`).
 **Acceptance criteria:**
-- [ ] `PUT /occasions/:id/me` validates `expectedRev` and `SaveInput` (`acceptedMealTypes`, `restrictions`, `preferredTags`, `returnBy`, `outboundUpperMin`, `returnUpperMin`, `transportUpperPaise`, `permitted`, `confirmed: true`).
-- [ ] `POST /occasions/:id/freeze` requires `HOST` role, `expectedRev`, active count `=== targetSize`, and all confirmed inputs before setting `READY_TO_PLAN` (generic error otherwise).
+- [x] `PUT /occasions/:id/me` validates `expectedRev` and `SaveInput` (`acceptedMealTypes`, `restrictions`, `preferredTags`, `returnBy`, `outboundUpperMin`, `returnUpperMin`, `transportUpperPaise`, `permitted`, `confirmed: true`).
+- [x] `POST /occasions/:id/freeze` requires `HOST` role, `expectedRev`, active count `=== targetSize`, and all confirmed inputs before setting `READY_TO_PLAN` (generic error otherwise).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/vertical.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 01.1
 **Files likely touched:** `src/app/api/v1/occasions/[id]/me/route.ts`, `src/app/api/v1/occasions/[id]/freeze/route.ts`, `src/domains/occasions/service.ts`, `tests/integration/vertical.test.ts`
 
