@@ -24,14 +24,37 @@ You are the staff engineer implementing AllIn in the existing private repository
 Use small Conventional Commits for schema, domain logic, UI and tests as applicable. Stage only intended paths, inspect `git diff --check` and `git diff --cached`; no secrets. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm build` as relevant to implemented scope; missing scripts are a blocker or explicitly not yet introduced, not a pass. Use isolated test DB and no live network in automated tests. Record command, exit status, date, commit, environment, failures and skipped tests in `engineering/handoffs/PHASE_02.md`. Include changed files, migration IDs, API changes, FR/NFR/T coverage, screenshots where relevant, remaining risks and exact next command. Open private PR if remote and permissions exist; teammate reviews diff and actual checks, merge only after gate passes and approval; otherwise leave branch ready and report. Rollback via revert of reviewed commit; never destructive DB rollback on real data; restore synthetic backup or forward corrective migration. No phase is marked complete on documentation alone.
 
 ## Phase-specific implementation specification
+### Normative cross-references (Docs 15–24)
+Read `docs/General docs/15_IMPLEMENTATION_DECISION_REGISTER.md` (D04, D09, D11, D18), `16_DOMAIN_STATE_AND_TRANSACTION_SPEC.md`, `17_HTTP_CONTRACT_AND_CLIENT_BEHAVIOUR.md`, `18_DATABASE_AND_SECURITY_OPERATIONS.md`, and `21_TEST_CASES_AND_RELEASE_EVIDENCE.md`.
+- **Host-only vs member authorization (doc16/17):** Enforce `HOST` role check strictly on `POST/DELETE /invites`, `PATCH /occasions/:id`, `freeze`, `reopen`, `repair`, `discovery/*`, `evidence/batch`, `solve`, `proposals`, `sim-receipt`, and `close`. Cross-occasion lookups return `404`; missing auth `401`; non-host `403`.
+- **Origin, CSRF & session hygiene (D04, D18, doc17/18):**
+  - Reject missing or mismatched `Origin` (exact match to `APP_ORIGIN`) on all writes (note: current `assertSameOrigin` in `src/server/http/auth.ts` returns early when `origin` header is missing — tighten this!).
+  - Require `X-CSRF-Token` (HMAC derived from session token + server CSRF key) on all authenticated non-GET requests (`POST`, `PUT`, `PATCH`, `DELETE`, including `DELETE /session`).
+  - Reject `POST /occasions` or `POST /invites/redeem` over an active unrelated session cookie unless logged out first (`T49`).
+  - Add `64 KiB` JSON / `8 KiB` bootstrap body size limits (`413 TOO_LARGE`), `CSP` (`frame-ancestors 'none'`), `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`.
+- **Complete lifecycle & concurrency (doc16/18):**
+  - Lock `occasion` row with `SELECT ... FOR UPDATE` inside transactions for all mutations.
+  - Implement missing endpoints: `DELETE /occasions/:id/invites/:inviteId`, `PATCH /occasions/:id`, `POST /occasions/:id/reopen`, `DELETE /occasions/:id/me` (member leave/purge), `POST /occasions/:id/close`, `DELETE /session`.
+  - Material `PUT /me` or `PATCH /occasions/:id` while frozen resets state to `COLLECTING`, supersedes active plan/receipt, and bumps `rev` (`D09`).
+  - Implement synchronous expiry checks (`410 EXPIRED`) + `scripts/purge-expired.ts` (15-min cleanup under occasion lock) + `U14 /o/[id]/privacy` screen with small-group inference caveat.
+
+### Existing codebase audit (`src/` vs specification)
+- **Already present:** `src/server/security/{crypto,password,rateLimit}.ts`, `src/server/http/{auth,validation}.ts`, `withdrawMember` & `purgeOccasion` in `src/domains/occasions/service.ts`, `tests/unit/crypto.test.ts`, `tests/integration/privacy.test.ts`.
+- **Gaps to fix in Phase 02:**
+  1. `assertSameOrigin` in `src/server/http/auth.ts` currently allows missing `Origin` header (`if (!origin || !host) return;`) and lacks `X-CSRF-Token` verification.
+  2. `src/domains/occasions/service.ts` lacks `SELECT ... FOR UPDATE` row-level locking on `occasion`, lacks `inputVersion` in AES-GCM AAD (`occasionId:memberId:inputVersion:domainType`), and allows non-hosts to hit `evidence` and `solve` routes.
+  3. Missing `revokeInvite`, `patchOccasion`, `reopenOccasion`, `closeOccasion`, `logoutSession`, `scripts/purge-expired.ts`, `Retry-After` header on `429`, `413` body cap, and `T49` unrelated-session bootstrap rejection.
+  4. Missing `/o/[id]/privacy` (`U14`) page explaining inference caveats, auto-expiry, and withdraw/close.
+
 ### Files and contracts
-Extend existing `auth/{application,infrastructure}`, `participants`, `occasions`, `src/server/security/{crypto,csrf,rate-limit,headers}.ts`, `src/server/db/schema/*`, `scripts/purge-expired.ts`, `src/app/o/[id]/privacy/page.tsx`, `tests/integration/security/`. `requireActor(request,occasionId)`, `assertHost(actor)`, `encryptPrivate(payload,aad)`, `decryptPrivate(cipher,aad)`, `hashToken`, `assertOrigin`, `assertCsrf`, `purgeExpired(now)`; no alternate authentication system.
+Harden `src/server/security/{crypto,csrf,rateLimit,headers}.ts`, `src/server/http/{auth,validation,response}.ts`, `src/domains/{auth,participants,occasions}/`, `src/app/api/v1/`, `scripts/purge-expired.ts`, `src/app/o/[id]/privacy/page.tsx`, `src/app/o/[id]/closed/page.tsx`, `tests/integration/privacy.test.ts`, and `tests/e2e/privacy.spec.ts`.
 ### Tasks
-1. Audit every doc07 route against role and object scope. Bootstrap exact Origin and rate cap; authenticated writes CSRF (including PUT), secure cookie HTTPS, localhost exception, no-store/referrer policy, strict content type/body cap. Cross-event 404; missing session 401; host-only 403. Reject actorId/role/status injection. Token entropy cryptographic, hashed at rest, one-use redemption under event lock; revoke/expiry, cap roster; never log link. Rate-limit without storing private values; bounded memory and documented single instance.
-2. AES-256-GCM unique random IV, key ID, auth tag, AAD member+occasion+inputVersion; separate HMAC key; reject tamper. Encrypt assignment too. No plaintext private inputs in logs, shared DTO, telemetry, caches or analytics. CSP compatible with Next, test XSS and redirect policy. Host may see enrolled count only; disclose residual inference. No provider data persisted.
-3. Implement reopen, patch, withdrawal/delete, close, logout, expiry. Transaction lock and rev check, supersede plan/receipt, purge withdrawn private input/assignments/approval/session; host delete closes event. Expiry synchronous check plus 15min cleanup, cascade event data. Revoke sessions and clear cookies; ensure restart restores fixture state. Test cleanup races and idempotency. Privacy screen explains own data, expiry, deletion, inference and separate research.
+1. Tighten `assertSameOrigin` (no missing-origin bypass on writes), add `X-CSRF-Token` derivation & verification, add `413` body limit, `429` `Retry-After`, and `T49` session conflict rejection.
+2. Add `SELECT ... FOR UPDATE` transaction helper in `src/domains/occasions/service.ts`, include `domainType` + `inputVersion` in AES-GCM AAD, enforce `HOST` role on all host routes, and implement `revokeInvite`, `patchOccasion`, `reopenOccasion`, `closeOccasion`, and `DELETE /session`.
+3. Implement synchronous expiry (`410`) + `scripts/purge-expired.ts` (cascade purge under occasion lock), `U14 /o/[id]/privacy`, and `U13 /o/[id]/closed`.
+4. Add full adversarial tests covering `T02`, `T04–T13`, `T19`, `T31–T33`, `T49` (concurrent invite race, IDOR, CSRF/Origin, tampered ciphertext, sentinel budget leak scan, withdrawal/purge, storage/DOM check).
 ### Acceptance
-T02/T06/T10/T14/T15: concurrent invite redeem exactly one; wrong actor/role, CSRF, cross-origin, expired token, stale revision, tampered ciphertext, replay, host trying member input, withdrawal and purge, restart. Inspect DB and HTTP responses/logs for plaintext synthetic canary. Verify no critical/high exploitable issue; report dependency audit findings. Commit `security: enforce private group sessions and cleanup`.
+All of `T02`, `T04–T13`, `T19`, `T31–T33`, `T49` pass against real Postgres and isolated Playwright contexts; zero exposed budgets, approval counts, or tokens in DOM/HTTP/logs; residual small-group inference risk documented on `/o/[id]/privacy`. Commit `security: enforce private group sessions and cleanup`.
 
 ## Stop condition
 Return the actual handoff report and stop before starting the next phase. If a gate fails, fix it or document the blocker; do not silently waive it.

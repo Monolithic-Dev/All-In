@@ -23,14 +23,24 @@ You are the staff engineer implementing AllIn in the existing private repository
 Use small Conventional Commits for schema, domain logic, UI and tests as applicable. Stage only intended paths, inspect `git diff --check` and `git diff --cached`; no secrets. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm build` as relevant to implemented scope; missing scripts are a blocker or explicitly not yet introduced, not a pass. Use isolated test DB and no live network in automated tests. Record command, exit status, date, commit, environment, failures and skipped tests in `engineering/handoffs/PHASE_07.md`. Include changed files, migration IDs, API changes, FR/NFR/T coverage, screenshots where relevant, remaining risks and exact next command. Open private PR if remote and permissions exist; teammate reviews diff and actual checks, merge only after gate passes and approval; otherwise leave branch ready and report. Rollback via revert of reviewed commit; never destructive DB rollback on real data; restore synthetic backup or forward corrective migration. No phase is marked complete on documentation alone.
 
 ## Phase-specific implementation specification
+### Normative cross-references (Docs 15–24)
+Read `docs/General docs/10_SECURITY_RELIABILITY_AND_TESTING.md`, `12_COMPETITION_SUBMISSION_AND_JURY_PLAYBOOK.md`, `21_TEST_CASES_AND_RELEASE_EVIDENCE.md` (`T01–T50`, gates `G0–G7`), `22_DEPLOYMENT_AND_ENTERPRISE_READINESS.md`, and `24_REQUIREMENTS_TO_ACCEPTANCE_MATRIX.md`.
+- **Contract & dossier verification:** Run `python docs/verification/check_dossier.py`, `python docs/verification/reference_rules.py`, `python docs/verification/economics.py`, AND `T46` OpenAPI conformance tests verifying all 26 operations in `docs/contracts/openapi.json` against Next.js route handlers.
+- **Full 50-case ledger (`T01–T50`):** Every test case in doc21 must be mapped in `engineering/reports/FINAL_ACCEPTANCE.md` with actual command, date, commit hash, and `PASS`/`FAIL`/`BLOCKED` status.
+
+### Existing codebase audit (`docs/` & `src/` vs specification)
+- **Already present:** `README.md`, `.github/workflows/ci.yml`, `tests/unit/*`, `tests/integration/*`.
+- **Missing / Pending execution:** `engineering/handoffs/PHASE_00..07.md`, `engineering/reports/{FINAL_ACCEPTANCE,RELEASE_RUNBOOK,KNOWN_LIMITATIONS}.md`, OpenAPI conformance suite (`T46`), Playwright E2E regression (`T33`, `T34`, `T40`, `T44`, `T48`), clean-clone verification (`T47`), demo MP4 recording, and 5-slide PDF.
+
 ### Files and contracts
-`engineering/reports/{FINAL_ACCEPTANCE,RELEASE_RUNBOOK,KNOWN_LIMITATIONS}.md`, root README updated actual commands, private video and five-slide PDF (separate deliverables when requested), release checklist. No new scope. Independent teammate QA from clean clone.
+`engineering/handoffs/PHASE_00..07.md`, `engineering/reports/{FINAL_ACCEPTANCE,RELEASE_RUNBOOK,KNOWN_LIMITATIONS}.md`, `tests/contract/openapi.test.ts` (`T46`), `README.md`, private demo MP4 + 5-slide PDF (outside public repo).
 ### Tasks
-1. Install frozen lockfile, configure fresh fixture env, compose/migrate/seed, run all CI commands and production build/start. Verify health/readiness, isolated DB, no provider writes, source labels, role isolation, no raw private data, dependency audit. Replay six-context journey, price change, stale consent, superseded receipt, duplicate action, no plan, expiry, restart/offline. Inspect mobile/desktop actual screenshots. Fix defects with targeted regression commits.
-2. Verify private deployment only if approved; otherwise local recording sufficient. Backup synthetic seed and known commit, test restore target 15min, document actual recovery. No public tunnel or production credentials. Record private MP4 with fictional labels, no secrets/identities, no real booking; backup and playback. Prepare <=5 slides with genuine research vs assumptions, check legibility and actual file opens. Verify portal requirements and deadline; team submits manually unless explicitly requests action.
-3. Trace every F01–F18/N01–N11 to test/phase or optional deferred, T01–T18 actual evidence. No open critical/high exploitable issue, all P0 pass, no fabricated metrics. Report live MCP/research blockers separately from software acceptance. Tag `v0.1.0-demo` only after gate and review; no public push.
+1. Clean-clone rehearsal (`T47`): `pnpm install --frozen-lockfile`, `docker compose up -d`, `pnpm db:migrate`, `pnpm db:seed:fixture`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm build`, `pnpm start`, plus `pnpm audit` and `check_dossier.py`.
+2. Run full 50-test matrix (`T01–T50`) including OpenAPI contract test (`T46`), 6-context demo rehearsal (`T34` Bistro A -> price change -> Bistro B -> unanimous re-approval -> `SIM-` receipt), and failure rehearsals (`T32`, `T37`, `T39`, `T42`, `T43`).
+3. Record private demo video (`2–3 min` with unmistakable `FIXTURE` and `SIMULATED — No reservation made` labels), finalize `<=5`-slide PDF, verify portal format/deadline/team eligibility, and archive release record (`ENGINEERING_TEMPLATES/RELEASE_RECORD_TEMPLATE.md`).
+4. Tag `v0.1.0-demo` privately only after all P0 gates pass (`G0–G7`); user submits manually.
 ### Acceptance
-T18 clean clone and all P0 tests, actual recording playback, backup restore, submission checklist; genuine receipt only if actually obtained. Commit `docs: record verified competition release` plus fix commits. Stop after final report; no submission without instruction.
+`T46`, `T47`, `T48`, `T01–T50` complete and truthfully logged; zero critical/high privacy or integrity defects; backup MP4/PDF open cleanly; no real bookings or public leaks. Commit `docs: record verified competition release`.
 
 ## Stop condition
 Return the actual handoff report and stop before starting the next phase. If a gate fails, fix it or document the blocker; do not silently waive it.
