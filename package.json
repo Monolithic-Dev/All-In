@@ -15,11 +15,11 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:seed:fixture": "tsx scripts/seed-fixture.ts"
-    ,"mcp:stub": "tsx scripts/mcp-stub.ts"
-    ,"db:purge-expired": "tsx scripts/purge-expired.ts"
-    ,"db:change-fixture-price": "tsx scripts/change-fixture-price.ts"
-    ,"benchmark:solver": "tsx scripts/benchmark-solver.ts"
+    "db:seed:fixture": "tsx scripts/seed-fixture.ts",
+    "mcp:stub": "tsx scripts/mcp-stub.ts",
+    "db:purge-expired": "tsx scripts/purge-expired.ts",
+    "db:change-fixture-price": "tsx scripts/change-fixture-price.ts",
+    "benchmark:solver": "tsx scripts/benchmark-solver.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.41.0",
@@ -42,6 +42,7 @@
     "drizzle-kit": "0.30.6",
     "eslint": "9.22.0",
     "eslint-config-next": "15.2.6",
+    "openapi-schema-validator": "^12.1.3",
     "tailwindcss": "4.0.14",
     "tsx": "4.19.3",
     "typescript": "5.8.2",
