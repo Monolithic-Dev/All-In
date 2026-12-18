@@ -60,13 +60,18 @@ export async function runSolve(occasionId: string) {
       );
     }
 
+    const snapshotFingerprint = sha256(`${occasionId}:${occ.batchId}:${occ.rev}`);
     const priorRuns = await tx
-      .select({ id: solveRun.id, createdAt: solveRun.createdAt })
+      .select({ id: solveRun.id, createdAt: solveRun.createdAt, fingerprint: solveRun.fingerprint })
       .from(solveRun)
       .where(eq(solveRun.occasionId, occasionId))
       .orderBy(desc(solveRun.createdAt));
     const latestRun = priorRuns[0];
-    if (latestRun && Date.now() - latestRun.createdAt.getTime() < 60_000) {
+    if (
+      latestRun &&
+      latestRun.fingerprint.equals(snapshotFingerprint) &&
+      Date.now() - latestRun.createdAt.getTime() < 60_000
+    ) {
       throw new AppError(429, "SOLVE_COOLDOWN", "Please wait 60 seconds before running the solver again.");
     }
     if (priorRuns.length >= 3) {
@@ -125,7 +130,7 @@ export async function runSolve(occasionId: string) {
       occasionId,
       batchId: occ.batchId,
       snapshotRev: nextRev,
-      fingerprint: sha256(`${occasionId}:${occ.batchId}:${occ.rev}`),
+      fingerprint: snapshotFingerprint,
       status: outcome.status === "FEASIBLE" ? "SETTLED" : "FAILED",
       summaryJson:
         outcome.status === "FEASIBLE"
