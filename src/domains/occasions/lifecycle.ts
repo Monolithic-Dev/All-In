@@ -195,6 +195,7 @@ export async function getSharedView(occasionId: string): Promise<SharedViewDto> 
   if (!occ) {
     throw new AppError(404, "NOT_FOUND", "Occasion not found.");
   }
+  assertOccasionActive(occ.expiresAt);
 
   const activeMembers = await db
     .select({ id: member.id })
@@ -202,6 +203,10 @@ export async function getSharedView(occasionId: string): Promise<SharedViewDto> 
     .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
 
   return toSharedDto(occ, activeMembers.length);
+}
+
+export function assertOccasionActive(expiresAt: Date, now = new Date()): void {
+  if (expiresAt <= now) throw new AppError(410, "EXPIRED", "Occasion has expired.");
 }
 
 /**
