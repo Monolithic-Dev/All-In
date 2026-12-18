@@ -6,6 +6,7 @@ type JsonRpcResponse = {
 const READ_ONLY_TOOLS = new Set([
   "get_addresses",
   "search_restaurants",
+  "search_restaurants_dineout",
   "get_restaurant_details",
   "get_available_slots",
 ]);
@@ -45,6 +46,19 @@ async function rpc(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function callSwiggyReadTool(
+  name: "search_restaurants_dineout" | "get_restaurant_details" | "get_available_slots",
+  args: Record<string, unknown>,
+) {
+  const config = getConfig();
+  if (!config) return null;
+  if (!READ_ONLY_TOOLS.has(name)) throw new Error("MCP write tool is not permitted.");
+  return rpc(config.url, config.token, Date.now(), "tools/call", {
+    name,
+    arguments: args,
+  });
 }
 
 export async function probeSwiggyMcp() {
