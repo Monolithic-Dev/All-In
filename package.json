@@ -18,6 +18,7 @@
     "db:seed:fixture": "tsx scripts/seed-fixture.ts"
     ,"mcp:stub": "tsx scripts/mcp-stub.ts"
     ,"db:purge-expired": "tsx scripts/purge-expired.ts"
+    ,"db:change-fixture-price": "tsx scripts/change-fixture-price.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.41.0",
