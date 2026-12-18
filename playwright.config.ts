@@ -9,7 +9,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "cmd /c .\\node_modules\\.bin\\next.cmd dev",
+    command: "pnpm exec next dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: true,
     timeout: 120_000,
