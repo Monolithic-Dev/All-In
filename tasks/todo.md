@@ -73,12 +73,12 @@
 **PR Title:** `feat(occasions): align create/redeem bootstrap and zero-leak Shared DTO`
 **Description:** Align `POST /api/v1/occasions`, `POST /api/v1/invites/redeem`, and `GET /api/v1/occasions/:id` with `openapi.json`, remove unauthenticated `GET /occasions` listing, and strip `confirmedInputCount` & `approvalCounts` from `Shared` DTO.
 **Acceptance criteria:**
-- [ ] `POST /occasions` enforces `adultConsent: true`, `approvedContext: true`, `mode: "FIXTURE"`, sets `expiresAt = min(created + 24h, start + 2h)`, and returns `{ data: { occasionId, memberId, rev, csrf }, requestId }`.
-- [ ] `GET /occasions/:id` returns strictly the allowlisted `Shared` DTO (zero `budgetPaise`, `confirmedInputCount`, or `approvalCounts`).
-- [ ] Unauthenticated `GET /occasions` list endpoint is removed (`T07`, `I04`).
+- [x] `POST /occasions` enforces `adultConsent: true`, `approvedContext: true`, `mode: "FIXTURE"`, sets `expiresAt = min(created + 24h, start + 2h)`, and returns `{ data: { occasionId, memberId, rev, csrf }, requestId }`.
+- [x] `GET /occasions/:id` returns strictly the allowlisted `Shared` DTO (zero `budgetPaise`, `confirmedInputCount`, or `approvalCounts`).
+- [x] Unauthenticated `GET /occasions` list endpoint is removed (`T07`, `I04`).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/vertical.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** Checkpoint 0
 **Files likely touched:** `src/app/api/v1/occasions/route.ts`, `src/app/api/v1/occasions/[id]/route.ts`, `src/app/api/v1/invites/redeem/route.ts`, `src/domains/occasions/service.ts`, `tests/integration/vertical.test.ts`
 
