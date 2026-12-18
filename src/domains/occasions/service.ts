@@ -716,6 +716,27 @@ export async function runSolve(occasionId: string, expectedRev?: number) {
   });
 }
 
+export async function repairOccasion(
+  occasionId: string,
+  actorMemberId: string,
+  expectedRev: number,
+) {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [occ] = await tx.select().from(occasion).where(eq(occasion.id, occasionId)).limit(1);
+    if (!occ) throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+    if (occ.rev !== expectedRev) throw new AppError(409, "STALE_REVISION", `Occasion revision mismatch. Expected ${occ.rev}, got ${expectedRev}.`);
+    const [host] = await tx.select({ id: member.id }).from(member).where(and(eq(member.id, actorMemberId), eq(member.occasionId, occasionId), eq(member.role, "HOST"), eq(member.status, "ACTIVE"))).limit(1);
+    if (!host) throw new AppError(403, "FORBIDDEN", "Only the active host can start repair.");
+    if (occ.state !== "STALE" && occ.state !== "UNRESOLVED" && occ.state !== "NEEDS_EVIDENCE") {
+      throw new AppError(409, "REPAIR_NOT_REQUIRED", "This occasion does not require repair.");
+    }
+    const nextRev = occ.rev + 1;
+    await tx.update(occasion).set({ state: "READY_TO_PLAN", currentPlanId: null, batchId: null, rev: nextRev, lockedRoster: false, updatedAt: new Date() }).where(eq(occasion.id, occasionId));
+    return { repaired: true, state: "READY_TO_PLAN" as const, rev: nextRev };
+  });
+}
+
 export async function submitConsent(
   occasionId: string,
   memberId: string,
