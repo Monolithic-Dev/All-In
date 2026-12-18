@@ -121,6 +121,7 @@ export default function OccasionPage() {
           timeWindowStartIso: new Date(now).toISOString(),
           timeWindowEndIso: new Date(now + 6 * 60 * 60 * 1000).toISOString(),
           adultConsentConfirmed: true,
+            expectedRev: shared?.rev ?? 1,
         }),
       });
       const data = await res.json();
@@ -150,6 +151,22 @@ export default function OccasionPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleFreeze() {
+    if (!shared) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/occasions/${occasionId}/freeze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRev: shared.rev }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error?.message ?? "Could not freeze roster."); return; }
+      await refresh();
+    } finally { setBusy(false); }
   }
 
   async function handleSolve() {
@@ -267,6 +284,9 @@ export default function OccasionPage() {
               className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
             >
               Load evidence preview
+            </button>
+            <button type="button" onClick={handleFreeze} disabled={busy} className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              Freeze roster
             </button>
             <button
               type="button"
