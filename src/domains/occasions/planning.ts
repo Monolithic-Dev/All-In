@@ -28,7 +28,12 @@ import {
   sha256,
   verifyPlanHmac,
 } from "@/server/security/crypto";
-import { buildAad, type PrivateConstraintPayload } from "./shared";
+import {
+  buildAad,
+  toSolverConstraintInput,
+  type PrivateConstraintPayload,
+  type PrivateInputDto,
+} from "./shared";
 
 /**
  * Decrypts member constraints, runs the deterministic solver against current batch facts,
@@ -74,7 +79,7 @@ export async function runSolve(occasionId: string) {
     }
 
     const memberConstraints: MemberConstraintInput[] = inputs.map((pi) => {
-      const dec = decryptJson<PrivateConstraintPayload>(
+      const dec = decryptJson<PrivateInputDto | PrivateConstraintPayload>(
         {
           encryptedPayload: pi.encryptedPayload,
           iv: pi.iv,
@@ -83,10 +88,7 @@ export async function runSolve(occasionId: string) {
         },
         buildAad(occasionId, pi.memberId),
       );
-      return {
-        memberId: pi.memberId,
-        ...dec,
-      };
+      return toSolverConstraintInput(pi.memberId, dec);
     });
 
     const factsRows = await tx

@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/server/db";
-import { member, occasion, session } from "@/server/db/schema";
+import { member, occasion, privateInput, session } from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
 import { deriveCsrfToken, generateToken } from "@/server/security/crypto";
 import { parseOffsetInstant } from "@/shared/time";
@@ -202,6 +202,122 @@ export async function getSharedView(occasionId: string): Promise<SharedViewDto> 
     .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
 
   return toSharedDto(occ, activeMembers.length);
+}
+
+/**
+ * Validates host permissions, revision, state, roster completeness, and confirmed inputs
+ * before freezing. Uses an identical generic error whenever roster or inputs are incomplete
+ * so the host cannot infer which participant has not yet submitted.
+ */
+export function assertCanFreezeRoster(params: {
+  role: "HOST" | "MEMBER";
+  expectedRev: number;
+  actualRev: number;
+  state: string;
+  activeCount: number;
+  targetSize: number;
+  confirmedCount: number;
+}): void {
+  if (params.role !== "HOST") {
+    throw new AppError(403, "ACCESS_DENIED", "Only the host can freeze the roster.");
+  }
+  if (params.expectedRev !== params.actualRev) {
+    throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+  }
+  if (params.state !== "COLLECTING") {
+    throw new AppError(409, "CONFLICT", "Roster cannot be frozen in the current state.");
+  }
+  if (
+    params.activeCount !== params.targetSize ||
+    params.confirmedCount < params.activeCount
+  ) {
+    throw new AppError(
+      409,
+      "CONFLICT",
+      "Roster cannot be frozen until all participants have joined and confirmed.",
+    );
+  }
+}
+
+/**
+ * Freezes the occasion roster, locks membership, increments rev, and transitions to READY_TO_PLAN.
+ * Requires active HOST role, matching expectedRev, full targetSize roster, and all confirmed inputs.
+ */
+export async function freezeRoster(
+  occasionId: string,
+  actorMemberId: string,
+  expectedRev: number,
+): Promise<SharedViewDto> {
+  const db = getDb();
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const [occ] = await tx
+      .select()
+      .from(occasion)
+      .where(eq(occasion.id, occasionId))
+      .limit(1);
+
+    if (!occ) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (occ.expiresAt <= now) {
+      throw new AppError(410, "EXPIRED", "Occasion has expired.");
+    }
+
+    const [actor] = await tx
+      .select({ role: member.role, status: member.status })
+      .from(member)
+      .where(
+        and(
+          eq(member.occasionId, occasionId),
+          eq(member.id, actorMemberId),
+          eq(member.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+
+    if (!actor || actor.role !== "HOST") {
+      throw new AppError(403, "ACCESS_DENIED", "Only the host can freeze the roster.");
+    }
+
+    const activeMembers = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
+
+    const confirmedInputs = await tx
+      .select({ memberId: privateInput.memberId })
+      .from(privateInput)
+      .where(eq(privateInput.occasionId, occasionId));
+
+    assertCanFreezeRoster({
+      role: actor.role,
+      expectedRev,
+      actualRev: occ.rev,
+      state: occ.state,
+      activeCount: activeMembers.length,
+      targetSize: occ.targetSize,
+      confirmedCount: confirmedInputs.length,
+    });
+
+    const [updated] = await tx
+      .update(occasion)
+      .set({
+        lockedRoster: true,
+        state: "READY_TO_PLAN",
+        rev: occ.rev + 1,
+        updatedAt: now,
+      })
+      .where(eq(occasion.id, occasionId))
+      .returning();
+
+    if (!updated) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+
+    return toSharedDto(updated, activeMembers.length);
+  });
 }
 
 /**
