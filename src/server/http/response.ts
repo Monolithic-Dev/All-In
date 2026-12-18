@@ -1,3 +1,8 @@
+/**
+ * @file Shared HTTP JSON response, error envelope, and security header builders.
+ * Usage: Import `okResponse`, `errorResponse`, `AppError`, and `getRequestId` in Next.js
+ * route handlers to return `{ data | error, requestId }` with no-store/no-referrer headers.
+ */
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 

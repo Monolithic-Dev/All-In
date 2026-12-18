@@ -1,3 +1,8 @@
+/**
+ * @file Drizzle PostgreSQL schema defining all 13 core AllIn tables + optional user_account.
+ * Usage: Imported by `src/server/db/index.ts` and `drizzle.config.ts` to type queries
+ * and generate SQL migrations matching `docs/contracts/schema_reference.sql`.
+ */
 import { sql } from "drizzle-orm";
 import {
   pgTable,

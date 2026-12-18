@@ -1,3 +1,8 @@
+/**
+ * @file Strict offset-ISO timestamp parsing, UTC epoch minutes, and IST display helpers.
+ * Usage: Import in API validation, solver time-window checks, and UI timeline cards to
+ * enforce explicit timezone offsets, UTC arithmetic, and Asia/Kolkata (IST) display.
+ */
 const OFFSET_ISO_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
