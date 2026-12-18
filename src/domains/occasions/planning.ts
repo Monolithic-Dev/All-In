@@ -3,7 +3,7 @@
  * Usage: Re-exported via `src/domains/occasions/service.ts` for `/solve` and `/consent` routes.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import {
   solveOccasionPlan,
   type EvidenceFactInput,
@@ -60,6 +60,19 @@ export async function runSolve(occasionId: string) {
       );
     }
 
+    const priorRuns = await tx
+      .select({ id: solveRun.id, createdAt: solveRun.createdAt })
+      .from(solveRun)
+      .where(eq(solveRun.occasionId, occasionId))
+      .orderBy(desc(solveRun.createdAt));
+    const latestRun = priorRuns[0];
+    if (latestRun && Date.now() - latestRun.createdAt.getTime() < 60_000) {
+      throw new AppError(429, "SOLVE_COOLDOWN", "Please wait 60 seconds before running the solver again.");
+    }
+    if (priorRuns.length >= 3) {
+      throw new AppError(429, "SOLVE_QUOTA_EXCEEDED", "This occasion has reached its solver snapshot limit.");
+    }
+
     const activeMembers = await tx
       .select({ id: member.id })
       .from(member)
@@ -112,7 +125,7 @@ export async function runSolve(occasionId: string) {
       occasionId,
       batchId: occ.batchId,
       snapshotRev: nextRev,
-      fingerprint: sha256(`${occasionId}:${nextRev}:${randomUUID()}`),
+      fingerprint: sha256(`${occasionId}:${occ.batchId}:${occ.rev}`),
       status: outcome.status === "FEASIBLE" ? "SETTLED" : "FAILED",
       summaryJson:
         outcome.status === "FEASIBLE"
