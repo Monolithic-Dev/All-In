@@ -102,8 +102,15 @@ export default function LoginPage() {
         </div>
         <a
           href="/api/v1/auth/google"
-          className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100"
+          aria-label="Continue with Google"
+          className="flex items-center justify-center gap-3 rounded-lg border border-white/15 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-sm transition hover:bg-zinc-100"
         >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
+            <path fill="#4285F4" d="M21.35 12.23c0-.74-.07-1.45-.21-2.13H12v4.03h5.24a4.48 4.48 0 0 1-1.95 2.94v2.45h3.16c1.85-1.7 2.9-4.2 2.9-7.29Z" />
+            <path fill="#34A853" d="M12 21.75c2.65 0 4.87-.88 6.49-2.38l-3.16-2.45c-.88.59-2 .94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.22v2.53A9.8 9.8 0 0 0 12 21.75Z" />
+            <path fill="#FBBC05" d="M6.49 13.81A5.9 5.9 0 0 1 6.18 12c0-.63.11-1.24.31-1.81V7.66H3.22A9.74 9.74 0 0 0 2.25 12c0 1.57.38 3.05.97 4.34l3.27-2.53Z" />
+            <path fill="#EA4335" d="M12 6.14c1.44 0 2.73.5 3.75 1.49l2.81-2.81C16.87 3.25 14.65 2.25 12 2.25a9.8 9.8 0 0 0-8.78 5.41l3.27 2.53C7.27 7.87 9.44 6.14 12 6.14Z" />
+          </svg>
           Continue with Google
         </a>
 
