@@ -14,6 +14,7 @@ interface SharedView {
   rev: number;
   activeMemberCount: number;
   activePlan: {
+    planId?: string;
     venueName: string;
     slotStartIso: string;
     slotEndIso: string;
