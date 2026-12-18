@@ -14,7 +14,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     const result = await withdrawMember(id, actor.memberId);
     return jsonResponse(result, 200, requestId);
   } catch (err) {

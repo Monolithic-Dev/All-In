@@ -4,5 +4,5 @@ import { errorResponse, getRequestId, jsonResponse } from "@/server/http/respons
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string; inviteId: string }> }) {
   const requestId = getRequestId(request);
-  try { assertSameOrigin(request); const { id, inviteId } = await context.params; const actor = await requireActor(id); return jsonResponse(await revokeInvite(id, actor.memberId, inviteId), 200, requestId); } catch (error) { return errorResponse(error, requestId); }
+  try { assertSameOrigin(request); const { id, inviteId } = await context.params; const actor = await requireActor(id, request); return jsonResponse(await revokeInvite(id, actor.memberId, inviteId), 200, requestId); } catch (error) { return errorResponse(error, requestId); }
 }
