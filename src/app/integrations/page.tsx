@@ -23,9 +23,11 @@ export default function IntegrationsPage() {
   const [area, setArea] = useState("Indiranagar");
   const [data, setData] = useState<McpStatusResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function fetchMcp(targetArea: string) {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(
         `/api/v1/mcp/status?area=${encodeURIComponent(targetArea)}`,
@@ -33,6 +35,9 @@ export default function IntegrationsPage() {
       if (res.ok) {
         setData(await res.json());
       }
+      else setError("The local evidence adapter is unavailable.");
+    } catch {
+      setError("Could not reach the evidence adapter.");
     } finally {
       setLoading(false);
     }
@@ -60,7 +65,7 @@ export default function IntegrationsPage() {
         </div>
         <span className="flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          Connected ({data?.capabilities.mode ?? "FIXTURE"})
+          {data ? `Ready · ${data.capabilities.mode}` : "Checking…"}
         </span>
       </motion.div>
 
@@ -122,6 +127,8 @@ export default function IntegrationsPage() {
             <span>{loading ? "Querying..." : "Query MCP"}</span>
           </button>
         </form>
+
+        {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">{error}</p>}
 
         <div className="grid gap-3 sm:grid-cols-2">
           {(data?.sampleFacts ?? []).map((fact) => (

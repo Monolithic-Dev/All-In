@@ -127,11 +127,10 @@ export default function DashboardPage() {
     <main className="mx-auto max-w-6xl px-6 py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            Dashboard
-          </h1>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">Plan together, privately</p>
+          <h1 className="text-3xl font-bold tracking-tight text-white">Your planning space</h1>
           <p className="text-sm text-zinc-400">
-            Use the AI Outing Assistant to draft an occasion or join via invite.
+            Draft an outing, invite your group, and reach a plan everyone can approve.
           </p>
         </div>
         <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
@@ -170,7 +169,7 @@ export default function DashboardPage() {
             disabled={busy}
             className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
           >
-            Auto-Fill Occasion
+            {busy ? "Drafting…" : "Auto-fill details"}
           </button>
         </form>
       </motion.section>
@@ -221,7 +220,7 @@ export default function DashboardPage() {
             disabled={busy}
             className="mt-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 disabled:opacity-50"
           >
-            Launch Occasion
+            {busy ? "Creating…" : "Create occasion"}
           </button>
         </form>
 
@@ -249,7 +248,7 @@ export default function DashboardPage() {
             disabled={busy}
             className="mt-auto rounded-lg border border-white/15 bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:opacity-50"
           >
-            Redeem Invite
+            {busy ? "Joining…" : "Join occasion"}
           </button>
         </form>
       </div>
