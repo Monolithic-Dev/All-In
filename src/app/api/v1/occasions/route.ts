@@ -1,76 +1,65 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
-import { cookies } from "next/headers";
+/**
+ * @file API handler for occasion bootstrap creation (`POST /api/v1/occasions`).
+ * Usage: Validates OpenAPI Create payloads, mints an HttpOnly host session cookie, and returns
+ * the `{ data: { occasionId, memberId, rev, csrf }, requestId }` Boot envelope without any GET list.
+ */
 import { z } from "zod";
 import { createOccasion } from "@/domains/occasions/service";
-import { getDb } from "@/server/db";
-import { occasion, session } from "@/server/db/schema";
 import { assertSameOrigin, SESSION_COOKIE_NAME } from "@/server/http/auth";
-import { sha256 } from "@/server/security/crypto";
 import {
   errorResponse,
   getRequestId,
-  jsonResponse,
+  okResponse,
 } from "@/server/http/response";
 import { parseJsonBody } from "@/server/http/validation";
+import { parseOffsetInstant } from "@/shared/time";
 
-const createOccasionSchema = z.object({
-  title: z.string().trim().min(2).max(80),
-  areaLabel: z.string().trim().min(2).max(80),
-  targetSize: z.number().int().min(2).max(12),
-  plannedStartIso: z.string().datetime(),
-  approvedContext: z.literal(true),
-});
+const BOOTSTRAP_MAX_BYTES = 8_192;
 
-export async function GET(request: Request) {
-  const requestId = getRequestId(request);
+const offsetIsoSchema = z.string().refine((value) => {
   try {
-    const rawToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-    if (!rawToken) {
-      return jsonResponse({ occasions: [] }, 200, requestId);
-    }
-    const db = getDb();
-    const rows = await db
-      .select({
-        id: occasion.id,
-        title: occasion.title,
-        areaLabel: occasion.areaLabel,
-        targetSize: occasion.targetSize,
-        state: occasion.state,
-        rev: occasion.rev,
-        mode: occasion.mode,
-        createdAt: occasion.createdAt,
-      })
-      .from(occasion)
-      .innerJoin(session, eq(session.occasionId, occasion.id))
-      .where(
-        and(
-          eq(session.tokenHash, sha256(rawToken)),
-          isNull(session.revokedAt),
-          gt(session.expiresAt, new Date()),
-        ),
-      )
-      .orderBy(desc(occasion.createdAt))
-      .limit(12);
-
-    return jsonResponse({ occasions: rows }, 200, requestId);
-  } catch (err) {
-    return errorResponse(err, requestId);
+    parseOffsetInstant(value);
+    return true;
+  } catch {
+    return false;
   }
-}
+}, "Must be an ISO-8601 timestamp with explicit timezone offset.");
 
+const createOccasionSchema = z
+  .object({
+    title: z.string().trim().min(1).max(80),
+    areaLabel: z.string().trim().min(1).max(80),
+    targetSize: z.number().int().min(2).max(12),
+    startAt: offsetIsoSchema,
+    originalLabel: z.string().trim().min(1).max(80).nullable().optional(),
+    originalStart: offsetIsoSchema.nullable().optional(),
+    approvedContext: z.literal(true),
+    adultConsent: z.literal(true),
+    mode: z.literal("FIXTURE"),
+  })
+  .strict();
+
+/**
+ * Bootstraps a new FIXTURE occasion and sets the host's HttpOnly session cookie.
+ * Enforces Same-Origin, 8 KiB body limit, adult/context consent, and returns 201 Boot JSON.
+ */
 export async function POST(request: Request) {
   const requestId = getRequestId(request);
   try {
     assertSameOrigin(request);
-    const body = await parseJsonBody(request, createOccasionSchema);
+    const body = await parseJsonBody(
+      request,
+      createOccasionSchema,
+      BOOTSTRAP_MAX_BYTES,
+    );
     const result = await createOccasion(body);
 
-    const res = jsonResponse(
+    const res = okResponse(
       {
         occasionId: result.occasionId,
         memberId: result.memberId,
-        role: result.role,
-        expiresAt: result.expiresAt,
+        rev: result.rev,
+        csrf: result.csrf,
       },
       201,
       requestId,
