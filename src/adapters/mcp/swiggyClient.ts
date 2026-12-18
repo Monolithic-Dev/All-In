@@ -48,6 +48,27 @@ async function rpc(
   }
 }
 
+async function notify(url: string, token: string, method: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", method }),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error(`Swiggy MCP HTTP ${response.status}`);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function callSwiggyReadTool(
   name: "search_restaurants_dineout" | "get_restaurant_details" | "get_available_slots",
   args: Record<string, unknown>,
@@ -71,7 +92,7 @@ export async function probeSwiggyMcp(accessToken?: string) {
     capabilities: {},
     clientInfo: { name: "allin", version: "0.1.0" },
   });
-  await rpc(config.url, config.token, 2, "notifications/initialized");
+  await notify(config.url, config.token, "notifications/initialized");
   const listed = await rpc(config.url, config.token, 3, "tools/list");
   const tools = Array.isArray(listed.tools) ? listed.tools : [];
   return {
