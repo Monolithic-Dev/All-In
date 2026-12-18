@@ -38,12 +38,12 @@
 **PR Title:** `feat(shared): standardize HTTP envelope, headers, MoneyPaise, and IST time helpers`
 **Description:** Update `src/server/http/response.ts` and add `src/shared/{money,time,mode}.ts` so all JSON responses follow `{ data, requestId }` / `{ error: { code, message }, requestId }`, enforce security headers, parse INR strings to integer paise cleanly, and validate UTC/IST minutes.
 **Acceptance criteria:**
-- [ ] `jsonResponse` returns `{ data, requestId }` with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, and `X-Request-Id`.
-- [ ] `src/shared/money.ts` converts decimal INR strings to integer paise (`0..1000000`) without `parseFloat` precision bugs.
-- [ ] `src/shared/time.ts` rejects offsetless ISO timestamps, normalizes to UTC epoch minutes, and formats `Asia/Kolkata` (`IST`).
+- [x] `okResponse` returns `{ data, requestId }` and `errorResponse` returns `{ error: { code, message }, requestId }`, with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, and `X-Request-Id`.
+- [x] `src/shared/money.ts` converts decimal INR strings to integer paise (`0..1000000`) without `parseFloat` precision bugs.
+- [x] `src/shared/time.ts` rejects offsetless ISO timestamps, normalizes to UTC epoch minutes, and formats `Asia/Kolkata` (`IST`).
 **Verification:**
-- [ ] `pnpm test -- tests/unit/moneyTime.test.ts`
-- [ ] `pnpm typecheck && pnpm lint && pnpm build`
+- [x] `pnpm test` (`httpResponse.test.ts` 3/3, `moneyTime.test.ts` 6/6, all 9 unit files 34/34 pass)
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** None (can merge independently after PR 00.1)
 **Files likely touched:** `src/server/http/response.ts`, `src/shared/{money,time,mode}.ts`, `tests/unit/moneyTime.test.ts`
 
