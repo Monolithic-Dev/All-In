@@ -15,6 +15,13 @@
       "when": 1797498116540,
       "tag": "0001_left_edwin_jarvis",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797610349303,
+      "tag": "0002_cheerful_ben_urich",
+      "breakpoints": true
     }
   ]
 }
