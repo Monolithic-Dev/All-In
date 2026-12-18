@@ -1,24 +1,16 @@
+/**
+ * @file Dashboard UI page for bootstrapping new occasions or redeeming invite tokens.
+ * Usage: Client route rendered at /dashboard without unauthenticated occasion listing endpoints.
+ */
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, Plus, ArrowRight, Ticket } from "lucide-react";
-
-interface OccasionRow {
-  id: string;
-  title: string;
-  areaLabel: string;
-  targetSize: number;
-  state: string;
-  rev: number;
-  mode: string;
-}
+import { Sparkles, Plus, Ticket } from "lucide-react";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [occasions, setOccasions] = useState<OccasionRow[]>([]);
   const [aiPrompt, setAiPrompt] = useState(
     "Team dinner for 4 in Indiranagar under ₹600 veg",
   );
@@ -27,27 +19,7 @@ export default function DashboardPage() {
   const [targetSize, setTargetSize] = useState(4);
   const [inviteToken, setInviteToken] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [loadingOccasions, setLoadingOccasions] = useState(true);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const res = await fetch("/api/v1/occasions", { cache: "no-store" });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          setOccasions(data.occasions ?? []);
-        } else {
-          setError(data.error?.message ?? "Could not load your occasions.");
-        }
-      } catch {
-        setError("Could not reach AllIn. Check your connection and try again.");
-      } finally {
-        setLoadingOccasions(false);
-      }
-    }
-    void load();
-  }, []);
 
   async function handleAiParse(e: React.FormEvent) {
     e.preventDefault();
@@ -72,14 +44,16 @@ export default function DashboardPage() {
     }
   }
 
+  /**
+   * Submits the OpenAPI Create occasion payload and navigates to the new workspace.
+   * Sends explicit adultConsent, approvedContext, FIXTURE mode, and offset startAt.
+   */
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const plannedStartIso = new Date(
-        Date.now() + 2 * 60 * 60 * 1000,
-      ).toISOString();
+      const startAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
       const res = await fetch("/api/v1/occasions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -87,21 +61,30 @@ export default function DashboardPage() {
           title,
           areaLabel,
           targetSize,
-          plannedStartIso,
+          startAt,
+          originalLabel: title,
+          originalStart: startAt,
           approvedContext: true,
+          adultConsent: true,
+          mode: "FIXTURE",
         }),
       });
-      const data = await res.json();
+      const payload = await res.json();
       if (!res.ok) {
-        setError(data.error?.message ?? "Failed to create occasion.");
+        setError(payload.error?.message ?? "Failed to create occasion.");
         return;
       }
-      router.push(`/o/${data.occasionId}`);
+      const createdId = payload.data?.occasionId ?? payload.occasionId;
+      router.push(`/o/${createdId}`);
     } finally {
       setBusy(false);
     }
   }
 
+  /**
+   * Redeems an invite token with adult consent and redirects into the occasion workspace.
+   * Unwraps the OpenAPI Boot response envelope on HTTP 201.
+   */
   async function handleRedeem(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -110,14 +93,15 @@ export default function DashboardPage() {
       const res = await fetch("/api/v1/invites/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteToken }),
+        body: JSON.stringify({ token: inviteToken, adultConsent: true }),
       });
-      const data = await res.json();
+      const payload = await res.json();
       if (!res.ok) {
-        setError(data.error?.message ?? "Failed to redeem invite.");
+        setError(payload.error?.message ?? "Failed to redeem invite.");
         return;
       }
-      router.push(`/o/${data.occasionId}`);
+      const joinedId = payload.data?.occasionId ?? payload.occasionId;
+      router.push(`/o/${joinedId}`);
     } finally {
       setBusy(false);
     }
@@ -255,45 +239,12 @@ export default function DashboardPage() {
 
       <section className="mt-12">
         <h2 className="mb-4 text-lg font-semibold text-white">
-          Recent Occasions
+          Session Privacy Notice
         </h2>
-        {loadingOccasions ? (
-          <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-6 text-sm text-zinc-400" aria-live="polite">
-            Loading your occasions…
-          </div>
-        ) : occasions.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-zinc-900/40 p-6 text-sm text-zinc-400">
-            No occasions yet. Create one above to get started.
-          </p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {occasions.map((occ) => (
-              <Link
-                key={occ.id}
-                href={`/o/${occ.id}`}
-                className="group flex flex-col justify-between rounded-xl border border-white/10 bg-zinc-900/50 p-5 transition hover:border-amber-500/40"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-white group-hover:text-amber-300">
-                      {occ.title}
-                    </span>
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
-                      {occ.state}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {occ.areaLabel} · {occ.targetSize} people · Rev {occ.rev}
-                  </p>
-                </div>
-                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-amber-400">
-                  <span>Open workspace</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+        <p className="rounded-xl border border-white/10 bg-zinc-900/40 p-6 text-sm text-zinc-400">
+          Occasion workspaces are private and session-scoped. Create an occasion
+          or paste an invite token above to enter.
+        </p>
       </section>
     </main>
   );
