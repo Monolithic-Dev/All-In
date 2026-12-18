@@ -71,7 +71,7 @@ export default function IntegrationsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12">
+    <main className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip px-6 py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -160,17 +160,17 @@ export default function IntegrationsPage() {
           {(data?.sampleFacts ?? []).map((fact) => (
             <div
               key={fact.id}
-              className="rounded-xl border border-white/10 bg-zinc-950 p-4"
+              className="min-w-0 rounded-xl border border-white/10 bg-zinc-950 p-4"
             >
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
                   {fact.category}
                 </span>
-                <span className="font-mono text-[11px] text-zinc-500">
+                <span className="min-w-0 break-all font-mono text-[11px] text-zinc-500">
                   {fact.evidenceRef}
                 </span>
               </div>
-              <pre className="overflow-x-auto font-mono text-[11px] text-zinc-300">
+              <pre className="min-w-0 overflow-x-auto font-mono text-[11px] text-zinc-300">
                 {JSON.stringify(fact.payload, null, 2)}
               </pre>
             </div>
