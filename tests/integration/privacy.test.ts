@@ -18,12 +18,17 @@ describe("Phase 02 Identity & Privacy Integration", () => {
       title: "Privacy Test Dinner",
       areaLabel: "Koramangala",
       targetSize: 3,
-      plannedStartIso: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      startAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
       approvedContext: true,
+      adultConsent: true,
+      mode: "FIXTURE",
     });
 
     const inv = await issueInvite(host.occasionId, host.memberId);
-    const guest = await redeemInvite(inv.inviteToken);
+    const guest = await redeemInvite({
+      token: inv.inviteToken,
+      adultConsent: true,
+    });
 
     // Guest cannot issue invite or purge occasion
     await expect(issueInvite(host.occasionId, guest.memberId)).rejects.toThrow(

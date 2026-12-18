@@ -14,7 +14,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const actor = await requireActor(id);
     if (actor.role !== "HOST") throw new AppError(403, "FORBIDDEN", "Only the host can create a proposal.");
     const body = await parseJsonBody(request, schema);
-    return jsonResponse(await runSolve(id, body.expectedRev), 201, requestId);
+    if (body.expectedRev !== undefined) {
+      const shared = await (await import("@/domains/occasions/service")).getSharedView(id);
+      if (shared.rev !== body.expectedRev) throw new AppError(409, "STALE_REVISION", "Occasion revision mismatch.");
+    }
+    return jsonResponse(await runSolve(id), 201, requestId);
   } catch (error) {
     return errorResponse(error, requestId);
   }

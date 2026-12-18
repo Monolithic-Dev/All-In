@@ -20,12 +20,17 @@ describe("Phase 03 Changed-Price Repair & Stale Revision", () => {
       title: "Repair Test Dinner",
       areaLabel: "Indiranagar",
       targetSize: 2,
-      plannedStartIso: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      startAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
       approvedContext: true,
+      adultConsent: true,
+      mode: "FIXTURE",
     });
 
     const inv = await issueInvite(host.occasionId, host.memberId);
-    const guest = await redeemInvite(inv.inviteToken);
+    const guest = await redeemInvite({
+      token: inv.inviteToken,
+      adultConsent: true,
+    });
 
     const winStart = new Date().toISOString();
     const winEnd = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
@@ -33,19 +38,35 @@ describe("Phase 03 Changed-Price Repair & Stale Revision", () => {
     const slotEnd = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
     await upsertMyConstraints(host.occasionId, host.memberId, {
-      budgetMaxPaise: 45000,
-      dietaryTags: ["veg"],
-      timeWindowStartIso: winStart,
-      timeWindowEndIso: winEnd,
-      adultConsentConfirmed: true,
+      expectedRev: host.rev,
+      budgetPaise: 45000,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["VEGETARIAN_ONLY"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 10000,
+      permitted: true,
+      confirmed: true,
     });
 
     await upsertMyConstraints(guest.occasionId, guest.memberId, {
-      budgetMaxPaise: 45000,
-      dietaryTags: ["veg"],
-      timeWindowStartIso: winStart,
-      timeWindowEndIso: winEnd,
-      adultConsentConfirmed: true,
+      expectedRev: guest.rev,
+      budgetPaise: 45000,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["VEGETARIAN_ONLY"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 10000,
+      permitted: true,
+      confirmed: true,
     });
 
     await registerFixtureEvidence(host.occasionId, [

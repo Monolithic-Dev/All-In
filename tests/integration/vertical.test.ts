@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { closeDb } from "@/server/db";
 import {
   createOccasion,
+  freezeRoster,
   getMeView,
   getSharedView,
   issueInvite,
@@ -19,35 +20,63 @@ describe("Phase 01 Vertical Slice Integration", () => {
   });
 
   it("runs create -> invite -> constraints -> evidence -> solve -> unanimous consent -> idempotent receipt", async () => {
+    const startAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
     const host = await createOccasion({
       title: "Integration Dinner",
       areaLabel: "Indiranagar",
       targetSize: 2,
-      plannedStartIso: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      startAt,
+      originalLabel: "Integration Dinner",
+      originalStart: startAt,
       approvedContext: true,
+      adultConsent: true,
+      mode: "FIXTURE",
     });
 
     const inv = await issueInvite(host.occasionId, host.memberId);
-    const guest = await redeemInvite(inv.inviteToken);
+    const guest = await redeemInvite({
+      token: inv.inviteToken,
+      adultConsent: true,
+    });
 
     const winStart = new Date().toISOString();
     const winEnd = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
 
     await upsertMyConstraints(host.occasionId, host.memberId, {
-      budgetMaxPaise: 60000,
-      dietaryTags: ["veg"],
-      timeWindowStartIso: winStart,
-      timeWindowEndIso: winEnd,
-      adultConsentConfirmed: true,
+      expectedRev: host.rev,
+      budgetPaise: 60000,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["VEGETARIAN_ONLY"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 10000,
+      permitted: true,
+      confirmed: true,
     });
 
     await upsertMyConstraints(guest.occasionId, guest.memberId, {
-      budgetMaxPaise: 50000,
-      dietaryTags: ["veg"],
-      timeWindowStartIso: winStart,
-      timeWindowEndIso: winEnd,
-      adultConsentConfirmed: true,
+      expectedRev: guest.rev,
+      budgetPaise: 50000,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["VEGETARIAN_ONLY"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 10000,
+      permitted: true,
+      confirmed: true,
     });
+
+    const frozen = await freezeRoster(host.occasionId, host.memberId, host.rev);
+    expect(frozen.state).toBe("READY_TO_PLAN");
+    expect(frozen.rev).toBe(2);
 
     const slotStart = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     const slotEnd = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
@@ -85,8 +114,12 @@ describe("Phase 01 Vertical Slice Integration", () => {
     const solved = await runSolve(host.occasionId);
     expect(solved.status).toBe("FEASIBLE");
 
-    // Shared view must never leak private budgets
+    // Shared view must never leak private budgets, confirmedInputCount, or approvalCounts
     const shared = await getSharedView(host.occasionId);
+    expect(shared.occasionId).toBe(host.occasionId);
+    expect(shared.rosterSize).toBe(2);
+    expect("confirmedInputCount" in shared).toBe(false);
+    expect("approvalCounts" in shared).toBe(false);
     expect(JSON.stringify(shared)).not.toContain("60000");
     expect(JSON.stringify(shared)).not.toContain("50000");
 

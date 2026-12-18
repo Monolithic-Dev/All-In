@@ -1,5 +1,5 @@
 import { logoutSession } from "@/domains/occasions/service";
-import { assertSameOrigin, requireSessionActor, SESSION_COOKIE_NAME } from "@/server/http/auth";
+import { assertCsrf, assertSameOrigin, requireSessionActor, SESSION_COOKIE_NAME } from "@/server/http/auth";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
 
 export async function DELETE(request: Request) {
@@ -7,6 +7,7 @@ export async function DELETE(request: Request) {
   try {
     assertSameOrigin(request);
     const actor = await requireSessionActor();
+    assertCsrf(request, actor.csrf);
     const result = await logoutSession(actor.sessionId, actor.memberId);
     const response = jsonResponse(result, 200, requestId);
     response.cookies.delete(SESSION_COOKIE_NAME);

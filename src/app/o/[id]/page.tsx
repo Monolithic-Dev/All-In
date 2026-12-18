@@ -1,3 +1,8 @@
+/**
+ * @file Session-scoped Occasion Workspace UI component.
+ * Usage: Client route rendered at /o/[id] displaying shared status, private constraint editor,
+ * fixture evidence trigger, solver action, and personal proposal decision controls.
+ */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -5,40 +10,37 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 interface SharedView {
-  id: string;
+  occasionId: string;
+  rev: number;
+  state: string;
+  mode: string;
+  rosterSize: number;
+  expiresAt: string;
   title: string;
   areaLabel: string;
   targetSize: number;
-  mode: string;
-  state: string;
-  rev: number;
-  activeMemberCount: number;
-  activePlan: {
-    planId?: string;
-    venueName: string;
-    slotStartIso: string;
-    slotEndIso: string;
-    participantCount: number;
-    evidenceRefs: string[];
-  } | null;
-  receipt: {
-    reference: string;
-    createdAt: string;
-  } | null;
+  startAt: string;
+  originalLabel: string | null;
+  originalStart: string | null;
 }
 
 interface MeView {
   memberId: string;
-  constraints: {
-    budgetMaxPaise: number;
-    dietaryTags: string[];
+  role?: "HOST" | "MEMBER";
+  csrf?: string;
+  expectedRev?: number;
+  input?: {
+    budgetPaise: number;
+    acceptedMealTypes: string[];
+    restrictions: string[];
   } | null;
-  myAssignment: {
+  myAssignment?: {
     venueName: string;
     mealName: string;
     totalCostPaise: number;
   } | null;
-  myDecision: "ACCEPT" | "DECLINE" | null;
+  decision?: "ACCEPT" | "DECLINE" | null;
+  myDecision?: "ACCEPT" | "DECLINE" | null;
 }
 
 interface EvidencePreview {
@@ -57,6 +59,7 @@ export default function OccasionPage() {
   const [me, setMe] = useState<MeView | null>(null);
   const [evidencePreview, setEvidencePreview] = useState<EvidencePreview | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [receiptRef, setReceiptRef] = useState<string | null>(null);
   const [budgetRupees, setBudgetRupees] = useState(600);
   const [dietaryTag, setDietaryTag] = useState("veg");
   const [error, setError] = useState<string | null>(null);
@@ -65,15 +68,19 @@ export default function OccasionPage() {
   const refresh = useCallback(async () => {
     try {
       const [sRes, mRes] = await Promise.all([
-        fetch(`/api/v1/occasions/${occasionId}/shared`),
+        fetch(`/api/v1/occasions/${occasionId}`),
         fetch(`/api/v1/occasions/${occasionId}/me`),
       ]);
       let sharedData: SharedView | null = null;
       if (sRes.ok) {
-        sharedData = (await sRes.json()) as SharedView;
+        const payload = await sRes.json();
+        sharedData = (payload.data ?? payload) as SharedView;
         setShared(sharedData);
       }
-      if (mRes.ok) setMe(await mRes.json());
+      if (mRes.ok) {
+        const payload = await mRes.json();
+        setMe(payload.data ?? payload);
+      }
       if (sharedData) {
         const evidenceRes = await fetch(
           `/api/v1/mcp/status?area=${encodeURIComponent(sharedData.areaLabel)}`,
@@ -113,16 +120,28 @@ export default function OccasionPage() {
     setError(null);
     try {
       const now = Date.now();
+      const expectedRev = shared?.rev ?? me?.expectedRev ?? 1;
+      const isVeg = dietaryTag.toLowerCase().includes("veg");
       const res = await fetch(`/api/v1/occasions/${occasionId}/me`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
         body: JSON.stringify({
-          budgetMaxPaise: Math.round(budgetRupees * 100),
-          dietaryTags: dietaryTag ? [dietaryTag] : [],
-          timeWindowStartIso: new Date(now).toISOString(),
-          timeWindowEndIso: new Date(now + 6 * 60 * 60 * 1000).toISOString(),
-          adultConsentConfirmed: true,
-            expectedRev: shared?.rev ?? 1,
+          expectedRev,
+          budgetPaise: Math.round(budgetRupees * 100),
+          acceptedMealTypes: isVeg ? ["VEGETARIAN"] : ["ANY_COMPLETE"],
+          restrictions: isVeg ? ["VEGETARIAN_ONLY"] : [],
+          preferredTags: [],
+          windowStart: new Date(now).toISOString(),
+          windowEnd: new Date(now + 6 * 60 * 60 * 1000).toISOString(),
+          returnBy: null,
+          outboundUpperMin: 30,
+          returnUpperMin: 30,
+          transportUpperPaise: 10000,
+          permitted: true,
+          confirmed: true,
         }),
       });
       const data = await res.json();
@@ -152,22 +171,6 @@ export default function OccasionPage() {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function handleFreeze() {
-    if (!shared) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/v1/occasions/${occasionId}/freeze`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedRev: shared.rev }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error?.message ?? "Could not freeze roster."); return; }
-      await refresh();
-    } finally { setBusy(false); }
   }
 
   async function handleSolve() {
@@ -224,6 +227,7 @@ export default function OccasionPage() {
         setError(data.error?.message ?? "Receipt failed.");
         return;
       }
+      setReceiptRef(data.reference ?? data.data?.reference ?? null);
       await refresh();
     } finally {
       setBusy(false);
@@ -254,8 +258,8 @@ export default function OccasionPage() {
                 {shared.title}
               </h1>
               <p className="text-sm text-stone-400">
-                {shared.areaLabel} · {shared.activeMemberCount}/
-                {shared.targetSize} members · private inputs stay hidden
+                {shared.areaLabel} · {shared.rosterSize}/{shared.targetSize}{" "}
+                members · private inputs stay hidden
               </p>
             </div>
             <span className="rounded-full border border-stone-700 bg-stone-800 px-3 py-1 text-xs font-semibold text-amber-300">
@@ -270,11 +274,6 @@ export default function OccasionPage() {
             >
               Discover venues
             </Link>
-            {(shared.state === "STALE" || shared.state === "UNRESOLVED" || shared.state === "NEEDS_EVIDENCE") && (
-              <Link href={`/o/${occasionId}/repair`} className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
-                Repair plan
-              </Link>
-            )}
             <button
               type="button"
               onClick={handleIssueInvite}
@@ -290,9 +289,6 @@ export default function OccasionPage() {
               className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
             >
               Load evidence preview
-            </button>
-            <button type="button" onClick={handleFreeze} disabled={busy} className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-              Freeze roster
             </button>
             <button
               type="button"
@@ -398,7 +394,8 @@ export default function OccasionPage() {
             </p>
           )}
 
-          {shared?.activePlan && (
+          {(shared?.state === "PLAN_PROPOSED" ||
+            shared?.state === "READY_SIM") && (
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
@@ -429,10 +426,10 @@ export default function OccasionPage() {
             </div>
           )}
 
-          {shared?.receipt && (
+          {receiptRef && (
             <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
               Simulated Receipt:{" "}
-              <strong className="font-mono">{shared.receipt.reference}</strong>
+              <strong className="font-mono">{receiptRef}</strong>
             </div>
           )}
         </div>

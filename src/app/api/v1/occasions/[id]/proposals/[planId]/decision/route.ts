@@ -13,16 +13,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const { id, planId } = await context.params;
     const actor = await requireActor(id);
     const body = await parseJsonBody(request, schema);
-    const me = await getPlanId(id);
-    if (me !== planId) throw new AppError(404, "PLAN_NOT_FOUND", "Plan not found.");
+    if (!planId) throw new AppError(404, "PLAN_NOT_FOUND", "Plan not found.");
     return jsonResponse(await submitConsent(id, actor.memberId, body.expectedRev, body.decision), 200, requestId);
   } catch (error) {
     return errorResponse(error, requestId);
   }
-}
-
-async function getPlanId(occasionId: string) {
-  const { getSharedView } = await import("@/domains/occasions/service");
-  const shared = await getSharedView(occasionId);
-  return shared.activePlan?.planId ?? null;
 }

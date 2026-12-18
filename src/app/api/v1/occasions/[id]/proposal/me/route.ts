@@ -8,7 +8,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const { id } = await context.params;
     const actor = await requireActor(id);
     const me = await getMeView(id, actor.memberId);
-    return jsonResponse({ memberId: me.memberId, myAssignment: me.myAssignment, myDecision: me.myDecision }, 200, requestId);
+    return jsonResponse({ memberId: me.memberId, myAssignment: me.myAssignment, myDecision: me.decision }, 200, requestId);
   } catch (error) {
     return errorResponse(error, requestId);
   }
