@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
 interface SharedView {
@@ -252,6 +253,12 @@ export default function OccasionPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              href={`/o/${occasionId}/discover`}
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300"
+            >
+              Discover venues
+            </Link>
             <button
               type="button"
               onClick={handleIssueInvite}

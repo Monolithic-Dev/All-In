@@ -89,10 +89,10 @@ export default function LandingPage() {
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Link
-            href="/dashboard"
+            href="/new"
             className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-500/25 transition hover:brightness-110"
           >
-            <span>Open Dashboard</span>
+            <span>Create an outing</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
@@ -101,6 +101,12 @@ export default function LandingPage() {
           >
             <Plug className="h-4 w-4 text-amber-400" />
             <span>Swiggy MCP Hub</span>
+          </Link>
+          <Link
+            href="/join"
+            className="flex items-center gap-2 rounded-xl border border-black/15 bg-black/5 px-6 py-3 text-sm font-semibold text-zinc-900 transition hover:bg-black/10 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
+          >
+            Join with invite
           </Link>
         </div>
       </motion.section>
