@@ -1,0 +1,2 @@
+import { JourneyStateCard } from "@/components/JourneyStateCard";
+export default async function ClosedPage({ params }: { params: Promise<{ id: string }> }) { const { id } = await params; return <JourneyStateCard title="This outing is closed" eyebrow="Closed · No further changes" back={`/o/${id}`}><p>The planning session has ended or expired. Private session data is no longer available for new edits.</p><p className="mt-4">If you need to plan again, create a new outing so every member can provide fresh consent and constraints.</p></JourneyStateCard>; }
