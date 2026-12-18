@@ -16,6 +16,7 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["iPhone 13"] } },
+    // Chromium mobile emulation keeps local and CI coverage on one installed browser.
+    { name: "mobile", use: { ...devices["Pixel 5"] } },
   ],
 });
