@@ -252,13 +252,7 @@ export async function getSharedView(occasionId: string) {
     .from(member)
     .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
 
-  const inputs = await db
-    .select({ memberId: privateInput.memberId })
-    .from(privateInput)
-    .where(eq(privateInput.occasionId, occasionId));
-
   let activePlanSummary: SharedPlanSummary | null = null;
-  let approvalCounts = { accept: 0, decline: 0, totalRequired: activeMembers.length };
   let receiptSummary: { reference: string; createdAt: string; publicSummary: unknown } | null = null;
 
   if (occ.currentPlanId) {
@@ -270,17 +264,6 @@ export async function getSharedView(occasionId: string) {
 
     if (p) {
       activePlanSummary = p.sharedPlanJson as SharedPlanSummary;
-      const approvals = await db
-        .select({ decision: approval.decision })
-        .from(approval)
-        .where(eq(approval.planId, p.id));
-
-      approvalCounts = {
-        accept: approvals.filter((a) => a.decision === "ACCEPT").length,
-        decline: approvals.filter((a) => a.decision === "DECLINE").length,
-        totalRequired: activeMembers.length,
-      };
-
       const [rec] = await db
         .select()
         .from(simReceipt)
@@ -308,9 +291,7 @@ export async function getSharedView(occasionId: string) {
     rev: occ.rev,
     lockedRoster: occ.lockedRoster,
     activeMemberCount: activeMembers.length,
-    confirmedInputCount: inputs.length,
     activePlan: activePlanSummary,
-    approvalCounts,
     receipt: receiptSummary,
   };
 }

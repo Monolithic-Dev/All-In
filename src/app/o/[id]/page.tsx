@@ -13,7 +13,6 @@ interface SharedView {
   state: string;
   rev: number;
   activeMemberCount: number;
-  confirmedInputCount: number;
   activePlan: {
     venueName: string;
     slotStartIso: string;
@@ -21,11 +20,6 @@ interface SharedView {
     participantCount: number;
     evidenceRefs: string[];
   } | null;
-  approvalCounts: {
-    accept: number;
-    decline: number;
-    totalRequired: number;
-  };
   receipt: {
     reference: string;
     createdAt: string;
@@ -243,8 +237,7 @@ export default function OccasionPage() {
               </h1>
               <p className="text-sm text-stone-400">
                 {shared.areaLabel} · {shared.activeMemberCount}/
-                {shared.targetSize} members · {shared.confirmedInputCount}{" "}
-                inputs confirmed
+                {shared.targetSize} members · private inputs stay hidden
               </p>
             </div>
             <span className="rounded-full border border-stone-700 bg-stone-800 px-3 py-1 text-xs font-semibold text-amber-300">
