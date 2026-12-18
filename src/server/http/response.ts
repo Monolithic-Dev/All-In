@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 
+/**
+ * Domain/HTTP error carrying an explicit status code and safe client error code.
+ * Thrown by route helpers and services so errorResponse returns a structured
+ * envelope without leaking stack traces or raw private inputs.
+ */
 export class AppError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -13,6 +18,11 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * Extracts a validated caller request ID or generates a fresh server UUID.
+ * Prevents log/header injection by accepting only 8-64 safe alphanumeric,
+ * hyphen, or underscore characters.
+ */
 export function getRequestId(request?: Request): string {
   const incoming = request?.headers.get("x-request-id")?.trim();
   if (incoming && /^[a-zA-Z0-9_-]{8,64}$/.test(incoming)) {
@@ -21,6 +31,24 @@ export function getRequestId(request?: Request): string {
   return randomUUID();
 }
 
+/**
+ * Builds standard JSON response headers disabling caching and referrer leakage.
+ * Attaches Cache-Control: no-store, Referrer-Policy: no-referrer, and
+ * X-Request-Id on every API and operator response.
+ */
+function buildResponseHeaders(requestId: string): HeadersInit {
+  return {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Request-Id": requestId,
+  };
+}
+
+/**
+ * Serializes a raw JSON payload with standard no-store and referrer headers.
+ * Retained for operator endpoints (/healthz, /readyz) and legacy routes until
+ * all /api/v1 endpoints migrate to okResponse.
+ */
 export function jsonResponse<T>(
   data: T,
   status = 200,
@@ -28,25 +56,46 @@ export function jsonResponse<T>(
 ): NextResponse<T> {
   return NextResponse.json(data, {
     status,
-    headers: {
-      "Cache-Control": "no-store",
-      "X-Request-Id": requestId,
-    },
+    headers: buildResponseHeaders(requestId),
   });
 }
 
+/**
+ * Wraps a successful API payload in the OpenAPI { data, requestId } envelope.
+ * Attaches standard no-store, Referrer-Policy, and X-Request-Id headers on
+ * every /api/v1 success response.
+ */
+export function okResponse<T>(
+  data: T,
+  status = 200,
+  requestId: string = randomUUID(),
+): NextResponse<{ data: T; requestId: string }> {
+  return NextResponse.json(
+    { data, requestId },
+    {
+      status,
+      headers: buildResponseHeaders(requestId),
+    },
+  );
+}
+
+/**
+ * Converts known AppError instances or unexpected errors into safe JSON envelopes.
+ * Emits { error: { code, message }, requestId } matching OpenAPI 3.1 while
+ * hiding internal details on unexpected 500 failures.
+ */
 export function errorResponse(
   error: unknown,
   requestId: string = randomUUID(),
-): NextResponse<{ error: { code: string; message: string; requestId: string } }> {
+): NextResponse<{ error: { code: string; message: string }; requestId: string }> {
   if (error instanceof AppError) {
     return jsonResponse(
       {
         error: {
           code: error.code,
           message: error.message,
-          requestId,
         },
+        requestId,
       },
       error.status,
       requestId,
@@ -58,8 +107,8 @@ export function errorResponse(
       error: {
         code: "INTERNAL_ERROR",
         message: "An unexpected error occurred.",
-        requestId,
       },
+      requestId,
     },
     500,
     requestId,
