@@ -1,9 +1,11 @@
-import { desc } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { createOccasion } from "@/domains/occasions/service";
 import { getDb } from "@/server/db";
-import { occasion } from "@/server/db/schema";
+import { occasion, session } from "@/server/db/schema";
 import { assertSameOrigin, SESSION_COOKIE_NAME } from "@/server/http/auth";
+import { sha256 } from "@/server/security/crypto";
 import {
   errorResponse,
   getRequestId,
@@ -22,6 +24,10 @@ const createOccasionSchema = z.object({
 export async function GET(request: Request) {
   const requestId = getRequestId(request);
   try {
+    const rawToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) {
+      return jsonResponse({ occasions: [] }, 200, requestId);
+    }
     const db = getDb();
     const rows = await db
       .select({
@@ -35,6 +41,14 @@ export async function GET(request: Request) {
         createdAt: occasion.createdAt,
       })
       .from(occasion)
+      .innerJoin(session, eq(session.occasionId, occasion.id))
+      .where(
+        and(
+          eq(session.tokenHash, sha256(rawToken)),
+          isNull(session.revokedAt),
+          gt(session.expiresAt, new Date()),
+        ),
+      )
       .orderBy(desc(occasion.createdAt))
       .limit(12);
 

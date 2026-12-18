@@ -5,6 +5,7 @@ import { getDb } from "../db";
 import { userAccount } from "../db/schema";
 import { getEnv } from "../env";
 import { AppError } from "./response";
+import { getSupabaseUser, SUPABASE_ACCESS_COOKIE } from "../auth/supabase";
 
 export const USER_COOKIE_NAME = "allin_user";
 
@@ -31,6 +32,26 @@ export function verifyUserCookie(value: string): string | null {
 
 export async function requireUser() {
   const cookieStore = await cookies();
+  const supabaseToken = cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value;
+  if (supabaseToken) {
+    const supabaseUser = await getSupabaseUser(supabaseToken);
+    if (supabaseUser) {
+      const displayName =
+        supabaseUser.user_metadata?.full_name ??
+        supabaseUser.user_metadata?.name ??
+        supabaseUser.email?.split("@")[0] ??
+        "AllIn member";
+      return {
+        id: supabaseUser.id,
+        email: supabaseUser.email ?? "",
+        displayName,
+        defaultArea: "Indiranagar, Bengaluru",
+        defaultBudgetPaise: 60000,
+        dietaryPreferences: [],
+        createdAt: new Date(),
+      };
+    }
+  }
   const raw = cookieStore.get(USER_COOKIE_NAME)?.value;
   if (!raw) {
     throw new AppError(401, "UNAUTHORIZED", "Please sign in to continue.");

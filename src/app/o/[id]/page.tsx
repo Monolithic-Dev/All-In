@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
 interface SharedView {
@@ -12,7 +13,6 @@ interface SharedView {
   state: string;
   rev: number;
   activeMemberCount: number;
-  confirmedInputCount: number;
   activePlan: {
     venueName: string;
     slotStartIso: string;
@@ -20,11 +20,6 @@ interface SharedView {
     participantCount: number;
     evidenceRefs: string[];
   } | null;
-  approvalCounts: {
-    accept: number;
-    decline: number;
-    totalRequired: number;
-  };
   receipt: {
     reference: string;
     createdAt: string;
@@ -45,12 +40,21 @@ interface MeView {
   myDecision: "ACCEPT" | "DECLINE" | null;
 }
 
+interface EvidencePreview {
+  status: string;
+  sampleFacts: Array<{
+    category: string;
+    payload: Record<string, unknown>;
+  }>;
+}
+
 export default function OccasionPage() {
   const params = useParams<{ id: string }>();
   const occasionId = params.id;
 
   const [shared, setShared] = useState<SharedView | null>(null);
   const [me, setMe] = useState<MeView | null>(null);
+  const [evidencePreview, setEvidencePreview] = useState<EvidencePreview | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [budgetRupees, setBudgetRupees] = useState(600);
   const [dietaryTag, setDietaryTag] = useState("veg");
@@ -63,8 +67,18 @@ export default function OccasionPage() {
         fetch(`/api/v1/occasions/${occasionId}/shared`),
         fetch(`/api/v1/occasions/${occasionId}/me`),
       ]);
-      if (sRes.ok) setShared(await sRes.json());
+      let sharedData: SharedView | null = null;
+      if (sRes.ok) {
+        sharedData = (await sRes.json()) as SharedView;
+        setShared(sharedData);
+      }
       if (mRes.ok) setMe(await mRes.json());
+      if (sharedData) {
+        const evidenceRes = await fetch(
+          `/api/v1/mcp/status?area=${encodeURIComponent(sharedData.areaLabel)}`,
+        );
+        if (evidenceRes.ok) setEvidencePreview(await evidenceRes.json());
+      }
     } catch {
       setError("Failed to load occasion state.");
     }
@@ -124,42 +138,8 @@ export default function OccasionPage() {
     setBusy(true);
     setError(null);
     try {
-      const slotStart = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      const slotEnd = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
       const res = await fetch(`/api/v1/occasions/${occasionId}/evidence`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          facts: [
-            {
-              category: "MENU",
-              evidenceRef: "fixture:menu:bowl-1",
-              payload: {
-                venueId: "venue-fixture-1",
-                venueName: "Green Bowl Kitchen (Fixture)",
-                mealId: "meal-veg-1",
-                mealName: "Harvest Grain Bowl",
-                basePricePaise: 38000,
-                dietaryTags: ["veg"],
-              },
-            },
-            {
-              category: "CHARGE",
-              evidenceRef: "fixture:charge:1",
-              payload: { compulsoryFeePaise: 4000 },
-            },
-            {
-              category: "SLOT",
-              evidenceRef: "fixture:slot:1",
-              payload: { slotStartIso: slotStart, slotEndIso: slotEnd },
-            },
-            {
-              category: "CAPACITY",
-              evidenceRef: "fixture:cap:1",
-              payload: { maxCapacity: 8 },
-            },
-          ],
-        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -257,8 +237,7 @@ export default function OccasionPage() {
               </h1>
               <p className="text-sm text-stone-400">
                 {shared.areaLabel} · {shared.activeMemberCount}/
-                {shared.targetSize} members · {shared.confirmedInputCount}{" "}
-                inputs confirmed
+                {shared.targetSize} members · private inputs stay hidden
               </p>
             </div>
             <span className="rounded-full border border-stone-700 bg-stone-800 px-3 py-1 text-xs font-semibold text-amber-300">
@@ -267,6 +246,12 @@ export default function OccasionPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              href={`/o/${occasionId}/discover`}
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300"
+            >
+              Discover venues
+            </Link>
             <button
               type="button"
               onClick={handleIssueInvite}
@@ -281,7 +266,7 @@ export default function OccasionPage() {
               disabled={busy}
               className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
             >
-              Register Fixture Evidence
+              Load evidence preview
             </button>
             <button
               type="button"
@@ -299,6 +284,30 @@ export default function OccasionPage() {
               <code className="select-all text-amber-300">{inviteToken}</code>
             </div>
           )}
+        </section>
+      )}
+
+      {evidencePreview && (
+        <section className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-500">Evidence preview</p>
+              <h2 className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">Available dining option</h2>
+              <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">Review the source before loading it into the planner.</p>
+            </div>
+            <span className="rounded-full border border-amber-500/30 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+              {evidencePreview.status === "connected" ? "Swiggy MCP" : "Local fixture"}
+            </span>
+          </div>
+          {evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (
+            <div key={String(fact.payload.venueId)} className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-white">{String(fact.payload.venueName ?? "Dining venue")}</p>
+                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{String(fact.payload.mealName ?? "Menu option")}</p>
+              </div>
+              <p className="font-mono text-sm font-semibold text-amber-600 dark:text-amber-400">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
+            </div>
+          ))}
         </section>
       )}
 
