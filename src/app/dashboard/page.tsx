@@ -27,14 +27,23 @@ export default function DashboardPage() {
   const [targetSize, setTargetSize] = useState(4);
   const [inviteToken, setInviteToken] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [loadingOccasions, setLoadingOccasions] = useState(true);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     async function load() {
-      const res = await fetch("/api/v1/occasions");
-      if (res.ok) {
-        const data = await res.json();
-        setOccasions(data.occasions ?? []);
+      try {
+        const res = await fetch("/api/v1/occasions", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          setOccasions(data.occasions ?? []);
+        } else {
+          setError(data.error?.message ?? "Could not load your occasions.");
+        }
+      } catch {
+        setError("Could not reach AllIn. Check your connection and try again.");
+      } finally {
+        setLoadingOccasions(false);
       }
     }
     void load();
@@ -249,7 +258,11 @@ export default function DashboardPage() {
         <h2 className="mb-4 text-lg font-semibold text-white">
           Recent Occasions
         </h2>
-        {occasions.length === 0 ? (
+        {loadingOccasions ? (
+          <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-6 text-sm text-zinc-400" aria-live="polite">
+            Loading your occasions…
+          </div>
+        ) : occasions.length === 0 ? (
           <p className="rounded-xl border border-white/10 bg-zinc-900/40 p-6 text-sm text-zinc-400">
             No occasions yet. Create one above to get started.
           </p>
