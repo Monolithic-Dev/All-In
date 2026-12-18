@@ -95,6 +95,18 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <div className="my-5 flex items-center gap-3 text-[11px] text-zinc-500">
+          <span className="h-px flex-1 bg-white/10" />
+          <span>OR</span>
+          <span className="h-px flex-1 bg-white/10" />
+        </div>
+        <a
+          href="/api/v1/auth/google"
+          className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100"
+        >
+          Continue with Google
+        </a>
+
         <p className="mt-6 text-center text-xs text-zinc-400">
           New to AllIn?{" "}
           <Link href="/signup" className="font-medium text-amber-400 hover:underline">
