@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { Plug, ShieldAlert, Search, CheckCircle2 } from "lucide-react";
 
@@ -191,7 +192,7 @@ export default function IntegrationsPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 {restaurants.map((restaurant) => (
                   <article key={restaurant.id} className="overflow-hidden rounded-xl border border-white/10 bg-zinc-950">
-                    {restaurant.imageUrl && <img src={restaurant.imageUrl} alt="" className="h-32 w-full object-cover" />}
+                    {restaurant.imageUrl && <Image src={restaurant.imageUrl} alt="" width={640} height={256} unoptimized className="h-32 w-full object-cover" />}
                     <div className="p-4">
                       <h4 className="font-semibold text-white">{restaurant.name}</h4>
                       <p className="mt-1 text-xs text-zinc-400">{restaurant.locality ?? restaurant.area ?? area}</p>
