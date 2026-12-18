@@ -106,7 +106,11 @@ export type Env = z.infer<typeof rawEnvSchema>;
 
 let cachedEnv: Env | null = null;
 
-/** Parses and caches validated server environment configuration (fail-closed). */
+/**
+ * Validates and caches server environment variables on first access.
+ * Fails closed if required secrets are missing, reused across encryption/HMAC/CSRF,
+ * or if provider/demo flags violate runtime safety rules.
+ */
 export function getEnv(): Env {
   if (cachedEnv) {
     return cachedEnv;
@@ -122,7 +126,11 @@ export function getEnv(): Env {
   return cachedEnv;
 }
 
-/** Clears cached environment config (intended for tests only). */
+/**
+ * Clears the cached environment configuration object.
+ * Used exclusively by test suites to verify distinct environment edge cases
+ * across test runs without process restarts.
+ */
 export function resetEnvCache(): void {
   cachedEnv = null;
 }
