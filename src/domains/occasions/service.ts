@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
+import { fetchFixtureEvidenceBundle } from "@/adapters/mcp/fixtureAdapter";
 import { getDb } from "@/server/db";
 import {
   approval,
@@ -525,6 +526,21 @@ export async function registerFixtureEvidence(
   });
 
   return { batchId, factCount: factsInput.length };
+}
+
+export async function registerLocalMcpEvidence(occasionId: string) {
+  const db = getDb();
+  const [occ] = await db
+    .select({ areaLabel: occasion.areaLabel })
+    .from(occasion)
+    .where(eq(occasion.id, occasionId))
+    .limit(1);
+  if (!occ) throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+
+  const start = new Date(Date.now() + 3600_000).toISOString();
+  const end = new Date(Date.now() + 7200_000).toISOString();
+  const facts = fetchFixtureEvidenceBundle(occ.areaLabel, start, end);
+  return registerFixtureEvidence(occasionId, facts);
 }
 
 export async function runSolve(occasionId: string) {

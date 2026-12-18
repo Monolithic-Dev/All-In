@@ -124,42 +124,8 @@ export default function OccasionPage() {
     setBusy(true);
     setError(null);
     try {
-      const slotStart = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      const slotEnd = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
       const res = await fetch(`/api/v1/occasions/${occasionId}/evidence`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          facts: [
-            {
-              category: "MENU",
-              evidenceRef: "fixture:menu:bowl-1",
-              payload: {
-                venueId: "venue-fixture-1",
-                venueName: "Green Bowl Kitchen (Fixture)",
-                mealId: "meal-veg-1",
-                mealName: "Harvest Grain Bowl",
-                basePricePaise: 38000,
-                dietaryTags: ["veg"],
-              },
-            },
-            {
-              category: "CHARGE",
-              evidenceRef: "fixture:charge:1",
-              payload: { compulsoryFeePaise: 4000 },
-            },
-            {
-              category: "SLOT",
-              evidenceRef: "fixture:slot:1",
-              payload: { slotStartIso: slotStart, slotEndIso: slotEnd },
-            },
-            {
-              category: "CAPACITY",
-              evidenceRef: "fixture:cap:1",
-              payload: { maxCapacity: 8 },
-            },
-          ],
-        }),
       });
       const data = await res.json();
       if (!res.ok) {
