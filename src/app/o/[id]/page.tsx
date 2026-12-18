@@ -26,16 +26,21 @@ interface SharedView {
 
 interface MeView {
   memberId: string;
-  constraints: {
-    budgetMaxPaise: number;
-    dietaryTags: string[];
+  role?: "HOST" | "MEMBER";
+  csrf?: string;
+  expectedRev?: number;
+  input?: {
+    budgetPaise: number;
+    acceptedMealTypes: string[];
+    restrictions: string[];
   } | null;
-  myAssignment: {
+  myAssignment?: {
     venueName: string;
     mealName: string;
     totalCostPaise: number;
   } | null;
-  myDecision: "ACCEPT" | "DECLINE" | null;
+  decision?: "ACCEPT" | "DECLINE" | null;
+  myDecision?: "ACCEPT" | "DECLINE" | null;
 }
 
 interface EvidencePreview {
@@ -115,15 +120,28 @@ export default function OccasionPage() {
     setError(null);
     try {
       const now = Date.now();
+      const expectedRev = shared?.rev ?? me?.expectedRev ?? 1;
+      const isVeg = dietaryTag.toLowerCase().includes("veg");
       const res = await fetch(`/api/v1/occasions/${occasionId}/me`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
         body: JSON.stringify({
-          budgetMaxPaise: Math.round(budgetRupees * 100),
-          dietaryTags: dietaryTag ? [dietaryTag] : [],
-          timeWindowStartIso: new Date(now).toISOString(),
-          timeWindowEndIso: new Date(now + 6 * 60 * 60 * 1000).toISOString(),
-          adultConsentConfirmed: true,
+          expectedRev,
+          budgetPaise: Math.round(budgetRupees * 100),
+          acceptedMealTypes: isVeg ? ["VEGETARIAN"] : ["ANY_COMPLETE"],
+          restrictions: isVeg ? ["VEGETARIAN_ONLY"] : [],
+          preferredTags: [],
+          windowStart: new Date(now).toISOString(),
+          windowEnd: new Date(now + 6 * 60 * 60 * 1000).toISOString(),
+          returnBy: null,
+          outboundUpperMin: 30,
+          returnUpperMin: 30,
+          transportUpperPaise: 10000,
+          permitted: true,
+          confirmed: true,
         }),
       });
       const data = await res.json();
