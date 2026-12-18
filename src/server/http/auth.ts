@@ -65,12 +65,13 @@ export function assertCsrf(request: Request, expectedCsrf: string): void {
  * Resolves and validates the active occasion session cookie and active member record.
  * Returns the actor's occasion/member identity, role, and derived session CSRF token.
  */
-export async function requireActor(occasionId: string): Promise<ActorContext> {
+export async function requireActor(occasionId: string, request?: Request): Promise<ActorContext> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) {
     throw new AppError(401, "UNAUTHORIZED", "Missing session cookie.");
   }
+  if (request && request.method !== "GET") assertCsrf(request, deriveCsrfToken(rawToken));
 
   const tokenHash = sha256(rawToken);
   const db = getDb();
@@ -114,4 +115,15 @@ export async function requireActor(occasionId: string): Promise<ActorContext> {
     role: actor.role,
     csrf: deriveCsrfToken(rawToken),
   };
+}
+
+export async function requireSessionActor(request?: Request): Promise<ActorContext> {
+  const cookieStore = await cookies();
+  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!rawToken) throw new AppError(401, "UNAUTHORIZED", "Missing session cookie.");
+  if (request && request.method !== "GET") assertCsrf(request, deriveCsrfToken(rawToken));
+  const rows = await getDb().select({ sessionId: session.id, occasionId: session.occasionId, memberId: session.memberId, role: member.role, status: member.status }).from(session).innerJoin(member, and(eq(member.occasionId, session.occasionId), eq(member.id, session.memberId))).where(and(eq(session.tokenHash, sha256(rawToken)), isNull(session.revokedAt), gt(session.expiresAt, new Date()))).limit(1);
+  const actor = rows[0];
+  if (!actor || actor.status !== "ACTIVE") throw new AppError(401, "UNAUTHORIZED", "Invalid or expired session.");
+  return { sessionId: actor.sessionId, occasionId: actor.occasionId, memberId: actor.memberId, role: actor.role, csrf: deriveCsrfToken(rawToken) };
 }

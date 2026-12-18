@@ -10,3 +10,4 @@ export * from "./privateInput";
 export * from "./evidence";
 export * from "./planning";
 export * from "./receipts";
+export * from "./compatibility";
