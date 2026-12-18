@@ -270,6 +270,11 @@ export default function OccasionPage() {
             >
               Discover venues
             </Link>
+            {(shared.state === "STALE" || shared.state === "UNRESOLVED" || shared.state === "NEEDS_EVIDENCE") && (
+              <Link href={`/o/${occasionId}/repair`} className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
+                Repair plan
+              </Link>
+            )}
             <button
               type="button"
               onClick={handleIssueInvite}
