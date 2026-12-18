@@ -9,13 +9,14 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "cmd /c .\\node_modules\\.bin\\next.cmd dev",
+    command: "pnpm exec next dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: true,
     timeout: 120_000,
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["iPhone 13"] } },
+    // Chromium mobile emulation keeps local and CI coverage on one installed browser.
+    { name: "mobile", use: { ...devices["Pixel 5"] } },
   ],
 });
