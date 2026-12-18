@@ -17,6 +17,7 @@
     "db:push": "drizzle-kit push",
     "db:seed:fixture": "tsx scripts/seed-fixture.ts"
     ,"mcp:stub": "tsx scripts/mcp-stub.ts"
+    ,"db:purge-expired": "tsx scripts/purge-expired.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.41.0",
