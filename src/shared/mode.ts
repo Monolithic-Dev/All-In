@@ -1,3 +1,8 @@
+/**
+ * @file Runtime source mode banner copy and fixture-mode helper predicates.
+ * Usage: Import `getModeBanner` and `isFixtureMode` in `ModeBanner` UI components and
+ * server mode guards so synthetic fixture data is always labeled unmistakably.
+ */
 import type { OccasionMode } from "./types";
 
 export const MODE_BANNERS: Readonly<Record<OccasionMode, string>> = {

@@ -1,3 +1,8 @@
+/**
+ * @file Singleton PostgreSQL client, Drizzle ORM handle, and DB health checks.
+ * Usage: Import `getDb()` across server repositories/services and `checkDbHealth()`
+ * in `/readyz`; never import in client components or pure planning modules.
+ */
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { getEnv, type Env } from "../env";

@@ -1,3 +1,8 @@
+/**
+ * @file Core domain union types shared across server services, solver, and UI DTOs.
+ * Usage: Import `OccasionMode`, `OccasionState`, `MemberRole`, and `FactCategory`
+ * anywhere runtime mode/state enums are referenced.
+ */
 export type OccasionMode = "FIXTURE" | "STAGING" | "LIVE";
 
 export type OccasionState =

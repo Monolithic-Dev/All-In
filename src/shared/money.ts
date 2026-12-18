@@ -1,3 +1,8 @@
+/**
+ * @file Safe integer-paise INR parsing, validation, and display formatting helpers.
+ * Usage: Import `parseRupeesToPaise`, `assertMoneyPaise`, and `formatPaiseToInr` in UI
+ * budget forms, API validators, and the deterministic solver to avoid float rounding bugs.
+ */
 export const MAX_MEMBER_BUDGET_PAISE = 1_000_000;
 
 /**

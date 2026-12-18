@@ -1,3 +1,8 @@
+/**
+ * @file Server environment configuration and fail-closed startup validation.
+ * Usage: Import `getEnv()` in server-only modules (DB client, crypto, auth) to
+ * access validated secrets, origin, timezone, and runtime safety flags.
+ */
 import { z } from "zod";
 
 const hex32ByteSchema = z
