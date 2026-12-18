@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { and, eq } from "drizzle-orm";
 import { getDb, closeDb } from "@/server/db";
 import { fact, factBatch, occasion } from "@/server/db/schema";
@@ -58,7 +60,7 @@ export async function changeFixturePrice(
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [occasionId, venueId = "a", price = "25900"] = process.argv.slice(2);
   if (!occasionId) throw new Error("Usage: npm run db:change-fixture-price -- <occasionId> [venueId] [mealPaise]");
   try {
