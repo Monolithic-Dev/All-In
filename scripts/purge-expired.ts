@@ -1,4 +1,6 @@
 import { lt } from "drizzle-orm";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { getDb, closeDb } from "@/server/db";
 import { occasion } from "@/server/db/schema";
 
@@ -16,7 +18,7 @@ export async function purgeExpired(now = new Date()): Promise<number> {
   return deleted.length;
 }
 
-if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const count = await purgeExpired();
     console.log(`Purged ${count} expired occasion(s).`);
