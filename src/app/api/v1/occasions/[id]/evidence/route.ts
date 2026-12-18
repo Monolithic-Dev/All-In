@@ -14,7 +14,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    await requireActor(id);
+    await requireActor(id, request);
     const result = await registerLocalMcpEvidence(id);
     return jsonResponse(result, 201, requestId);
   } catch (err) {

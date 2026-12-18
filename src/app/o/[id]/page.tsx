@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { getCsrfHeaders } from "@/shared/api/client";
 import { useParams } from "next/navigation";
 
 interface SharedView {
@@ -95,6 +96,7 @@ export default function OccasionPage() {
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/invites`, {
         method: "POST",
+        headers: getCsrfHeaders(),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -115,7 +117,7 @@ export default function OccasionPage() {
       const now = Date.now();
       const res = await fetch(`/api/v1/occasions/${occasionId}/me`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getCsrfHeaders() },
         body: JSON.stringify({
           budgetMaxPaise: Math.round(budgetRupees * 100),
           dietaryTags: dietaryTag ? [dietaryTag] : [],
@@ -142,6 +144,7 @@ export default function OccasionPage() {
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/evidence`, {
         method: "POST",
+        headers: getCsrfHeaders(),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -161,7 +164,7 @@ export default function OccasionPage() {
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/freeze`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getCsrfHeaders() },
         body: JSON.stringify({ expectedRev: shared.rev }),
       });
       const data = await res.json();
@@ -176,6 +179,7 @@ export default function OccasionPage() {
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/solve`, {
         method: "POST",
+        headers: { ...getCsrfHeaders(), "Content-Type": "application/json" },
       });
       const data = await res.json();
       if (!res.ok) {
@@ -195,7 +199,7 @@ export default function OccasionPage() {
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/consent`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getCsrfHeaders() },
         body: JSON.stringify({ rev: shared.rev, decision }),
       });
       const data = await res.json();
@@ -216,6 +220,7 @@ export default function OccasionPage() {
       const res = await fetch(`/api/v1/occasions/${occasionId}/receipt`, {
         method: "POST",
         headers: {
+          ...getCsrfHeaders(),
           "Idempotency-Key": `sim-${occasionId}-${shared?.rev ?? 1}`,
         },
       });

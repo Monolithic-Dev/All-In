@@ -24,7 +24,7 @@ export async function GET(
   const requestId = getRequestId(request);
   try {
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     const me = await getMeView(id, actor.memberId);
     return jsonResponse(me, 200, requestId);
   } catch (err) {
@@ -40,7 +40,7 @@ export async function PUT(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     const body = await parseJsonBody(request, constraintsSchema);
     const result = await upsertMyConstraints(id, actor.memberId, body, body.expectedRev);
     return jsonResponse(result, 200, requestId);
@@ -54,7 +54,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     return jsonResponse(await withdrawMember(id, actor.memberId), 200, requestId);
   } catch (error) {
     return errorResponse(error, requestId);

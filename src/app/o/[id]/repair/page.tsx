@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { getCsrfHeaders } from "@/shared/api/client";
 
 export default function RepairPage() {
   const { id } = useParams<{ id: string }>();
@@ -13,7 +14,7 @@ export default function RepairPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(null);
     try {
-      const response = await fetch(`/api/v1/occasions/${id}/repair`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedRev: Number(rev) }) });
+      const response = await fetch(`/api/v1/occasions/${id}/repair`, { method: "POST", headers: { "Content-Type": "application/json", ...getCsrfHeaders() }, body: JSON.stringify({ expectedRev: Number(rev) }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? "Repair could not start.");
       router.push(`/o/${id}`);

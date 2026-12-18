@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   computePlanHmac,
+  computeCsrfToken,
   decryptJson,
   encryptJson,
   verifyPlanHmac,
@@ -40,5 +41,12 @@ describe("Security Crypto", () => {
     const mac = computePlanHmac(payload);
     expect(verifyPlanHmac(payload, mac)).toBe(true);
     expect(verifyPlanHmac({ planId: "p1", rev: 3 }, mac)).toBe(false);
+  });
+
+  it("derives stable CSRF tokens from the session token and server key", () => {
+    const first = computeCsrfToken("session-token");
+    expect(first).toHaveLength(64);
+    expect(computeCsrfToken("session-token")).toBe(first);
+    expect(computeCsrfToken("other-session")).not.toBe(first);
   });
 });

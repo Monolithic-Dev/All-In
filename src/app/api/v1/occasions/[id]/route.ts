@@ -14,7 +14,7 @@ export async function DELETE(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     const result = await purgeOccasion(id, actor.memberId);
     return jsonResponse(result, 200, requestId);
   } catch (err) {

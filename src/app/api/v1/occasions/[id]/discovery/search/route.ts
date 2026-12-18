@@ -10,7 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const requestId = getRequestId(request);
   try {
     const { id } = await context.params;
-    const actor = await requireActor(id);
+    const actor = await requireActor(id, request);
     if (actor.role !== "HOST") throw new AppError(403, "FORBIDDEN", "Only the host can discover venues.");
     const body = await parseJsonBody(request, schema);
     return jsonResponse({ source: "FIXTURE", restaurants: searchFixtureRestaurants("Indiranagar Bengaluru", body.query) }, 200, requestId);

@@ -7,6 +7,7 @@ import {
   jsonResponse,
 } from "@/server/http/response";
 import { parseJsonBody } from "@/server/http/validation";
+import { computeCsrfToken } from "@/server/security/crypto";
 
 const redeemSchema = z.object({
   inviteToken: z.string().min(10).max(256),
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
+    });
+    res.cookies.set("allin_csrf", computeCsrfToken(result.sessionToken), {
+      httpOnly: false, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production",
     });
 
     return res;

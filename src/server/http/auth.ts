@@ -4,6 +4,8 @@ import { getDb } from "../db";
 import { member, session } from "../db/schema";
 import { AppError } from "./response";
 import { sha256 } from "../security/crypto";
+import { computeCsrfToken } from "../security/crypto";
+import { getEnv } from "../env";
 
 export const SESSION_COOKIE_NAME = "allin_session";
 
@@ -16,13 +18,9 @@ export interface ActorContext {
 
 export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (!origin || !host) {
-    return;
-  }
+  if (!origin) throw new AppError(403, "CSRF_ORIGIN_REQUIRED", "Origin header is required.");
   try {
-    const originHost = new URL(origin).host;
-    if (originHost !== host) {
+    if (new URL(origin).origin !== getEnv().APP_ORIGIN) {
       throw new AppError(403, "CSRF_ORIGIN_MISMATCH", "Origin mismatch.");
     }
   } catch (err) {
@@ -31,12 +29,21 @@ export function assertSameOrigin(request: Request): void {
   }
 }
 
-export async function requireActor(occasionId: string): Promise<ActorContext> {
+export function assertCsrfToken(request: Request, sessionToken: string): void {
+  const supplied = request.headers.get("x-csrf-token")?.trim();
+  const expected = computeCsrfToken(sessionToken);
+  if (!supplied || supplied.length !== expected.length || supplied !== expected) {
+    throw new AppError(403, "CSRF_TOKEN_INVALID", "Invalid CSRF token.");
+  }
+}
+
+export async function requireActor(occasionId: string, request?: Request): Promise<ActorContext> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) {
     throw new AppError(401, "UNAUTHORIZED", "Missing session cookie.");
   }
+  if (request && request.method !== "GET") assertCsrfToken(request, rawToken);
 
   const tokenHash = sha256(rawToken);
   const db = getDb();
@@ -81,10 +88,11 @@ export async function requireActor(occasionId: string): Promise<ActorContext> {
   };
 }
 
-export async function requireSessionActor(): Promise<ActorContext> {
+export async function requireSessionActor(request?: Request): Promise<ActorContext> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) throw new AppError(401, "UNAUTHORIZED", "Missing session cookie.");
+  if (request && request.method !== "GET") assertCsrfToken(request, rawToken);
   const rows = await getDb().select({ sessionId: session.id, occasionId: session.occasionId, memberId: session.memberId, role: member.role, status: member.status }).from(session).innerJoin(member, and(eq(member.occasionId, session.occasionId), eq(member.id, session.memberId))).where(and(eq(session.tokenHash, sha256(rawToken)), isNull(session.revokedAt), gt(session.expiresAt, new Date()))).limit(1);
   const actor = rows[0];
   if (!actor || actor.status !== "ACTIVE") throw new AppError(401, "UNAUTHORIZED", "Invalid or expired session.");

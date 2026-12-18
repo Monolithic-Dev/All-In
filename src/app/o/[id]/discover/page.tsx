@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { getCsrfHeaders } from "@/shared/api/client";
 
 interface Restaurant { id: string; name: string; cuisine: string[]; locality: string; rating: number; costForTwoPaise: number; distanceKm: number; }
 
@@ -16,7 +17,7 @@ export default function DiscoverPage() {
   async function search(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    const response = await fetch(`/api/v1/occasions/${id}/discovery/search`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query }) });
+    const response = await fetch(`/api/v1/occasions/${id}/discovery/search`, { method: "POST", headers: { "Content-Type": "application/json", ...getCsrfHeaders() }, body: JSON.stringify({ query }) });
     const body = await response.json();
     if (!response.ok) { setError(body.error?.message ?? "Venue search failed."); return; }
     setRestaurants(body.restaurants ?? []);
@@ -27,7 +28,7 @@ export default function DiscoverPage() {
     setSlotMessage(null);
     const startIso = new Date(Date.now() + 3600_000).toISOString();
     const endIso = new Date(Date.now() + 7200_000).toISOString();
-    const response = await fetch(`/api/v1/occasions/${id}/discovery/slots`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ restaurantId: restaurant.id, startIso, endIso }) });
+    const response = await fetch(`/api/v1/occasions/${id}/discovery/slots`, { method: "POST", headers: { "Content-Type": "application/json", ...getCsrfHeaders() }, body: JSON.stringify({ restaurantId: restaurant.id, startIso, endIso }) });
     const body = await response.json();
     if (!response.ok) { setError(body.error?.message ?? "Slot lookup failed."); return; }
     setSlotMessage(body.slots?.length ? "A read-only inventory slot is available. It does not confirm group seating capacity." : "No slot available for this window.");

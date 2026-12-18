@@ -19,6 +19,13 @@ export function sha256(input: string | Buffer): Buffer {
   return createHash("sha256").update(input).digest();
 }
 
+export function computeCsrfToken(sessionToken: string): string {
+  const env = getEnv();
+  return createHmac("sha256", Buffer.from(env.ALLIN_CSRF_KEY, "hex"))
+    .update(sessionToken, "utf8")
+    .digest("hex");
+}
+
 export function generateToken(): { raw: string; hash: Buffer } {
   const raw = randomBytes(32).toString("base64url");
   return { raw, hash: sha256(raw) };

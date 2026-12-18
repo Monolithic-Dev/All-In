@@ -5,7 +5,7 @@ import { createOccasion } from "@/domains/occasions/service";
 import { getDb } from "@/server/db";
 import { occasion, session } from "@/server/db/schema";
 import { assertSameOrigin, SESSION_COOKIE_NAME } from "@/server/http/auth";
-import { sha256 } from "@/server/security/crypto";
+import { computeCsrfToken, sha256 } from "@/server/security/crypto";
 import {
   errorResponse,
   getRequestId,
@@ -81,6 +81,9 @@ export async function POST(request: Request) {
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
+    });
+    res.cookies.set("allin_csrf", computeCsrfToken(result.sessionToken), {
+      httpOnly: false, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production",
     });
 
     return res;
