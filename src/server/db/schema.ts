@@ -62,6 +62,7 @@ export const occasion = pgTable(
         "NEEDS_EVIDENCE",
         "UNRESOLVED",
         "STALE",
+        "CLOSED",
       ],
     }).notNull(),
     rev: bigint("rev", { mode: "number" }).notNull().default(1),
