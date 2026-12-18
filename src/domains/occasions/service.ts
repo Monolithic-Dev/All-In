@@ -252,7 +252,7 @@ export async function getSharedView(occasionId: string) {
     .from(member)
     .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
 
-  let activePlanSummary: SharedPlanSummary | null = null;
+  let activePlanSummary: (SharedPlanSummary & { planId: string }) | null = null;
   let receiptSummary: { reference: string; createdAt: string; publicSummary: unknown } | null = null;
 
   if (occ.currentPlanId) {
@@ -263,7 +263,7 @@ export async function getSharedView(occasionId: string) {
       .limit(1);
 
     if (p) {
-      activePlanSummary = p.sharedPlanJson as SharedPlanSummary;
+      activePlanSummary = { planId: p.id, ...(p.sharedPlanJson as SharedPlanSummary) };
       const [rec] = await db
         .select()
         .from(simReceipt)
@@ -386,6 +386,7 @@ export async function upsertMyConstraints(
   occasionId: string,
   memberId: string,
   payload: PrivateConstraintPayload,
+  expectedRev?: number,
 ) {
   if (!payload.adultConsentConfirmed) {
     throw new AppError(400, "CONSENT_REQUIRED", "Adult consent must be confirmed.");
@@ -396,6 +397,14 @@ export async function upsertMyConstraints(
   const now = new Date();
 
   await db.transaction(async (tx) => {
+    const [occ] = await tx.select().from(occasion).where(eq(occasion.id, occasionId)).limit(1);
+    if (!occ) throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+    if (expectedRev !== undefined && occ.rev !== expectedRev) {
+      throw new AppError(409, "STALE_REVISION", `Occasion revision mismatch. Expected ${occ.rev}, got ${expectedRev}.`);
+    }
+    if (occ.lockedRoster) {
+      throw new AppError(409, "ROSTER_LOCKED", "Private inputs cannot change after the roster is frozen.");
+    }
     const [existing] = await tx
       .select({ inputVersion: privateInput.inputVersion })
       .from(privateInput)
@@ -449,6 +458,30 @@ export async function upsertMyConstraints(
   });
 
   return { saved: true };
+}
+
+export async function freezeOccasion(
+  occasionId: string,
+  actorMemberId: string,
+  expectedRev: number,
+) {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [occ] = await tx.select().from(occasion).where(eq(occasion.id, occasionId)).limit(1);
+    if (!occ) throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+    if (occ.rev !== expectedRev) {
+      throw new AppError(409, "STALE_REVISION", `Occasion revision mismatch. Expected ${occ.rev}, got ${expectedRev}.`);
+    }
+    const [host] = await tx.select({ id: member.id }).from(member).where(and(eq(member.id, actorMemberId), eq(member.occasionId, occasionId), eq(member.role, "HOST"), eq(member.status, "ACTIVE"))).limit(1);
+    if (!host) throw new AppError(403, "FORBIDDEN", "Only the active host can freeze the roster.");
+    const activeMembers = await tx.select({ id: member.id }).from(member).where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
+    if (activeMembers.length !== occ.targetSize) throw new AppError(409, "ROSTER_INCOMPLETE", "The roster must reach its target size before freezing.");
+    const inputs = await tx.select({ memberId: privateInput.memberId }).from(privateInput).where(eq(privateInput.occasionId, occasionId));
+    if (inputs.length !== activeMembers.length) throw new AppError(409, "INPUTS_INCOMPLETE", "Every active member must confirm private inputs before freezing.");
+    const nextRev = occ.rev + 1;
+    await tx.update(occasion).set({ lockedRoster: true, state: "READY_TO_PLAN", rev: nextRev, updatedAt: new Date() }).where(eq(occasion.id, occasionId));
+    return { frozen: true, state: "READY_TO_PLAN" as const, rev: nextRev };
+  });
 }
 
 export async function registerFixtureEvidence(
@@ -524,7 +557,7 @@ export async function registerLocalMcpEvidence(occasionId: string) {
   return registerFixtureEvidence(occasionId, facts);
 }
 
-export async function runSolve(occasionId: string) {
+export async function runSolve(occasionId: string, expectedRev?: number) {
   const db = getDb();
 
   return db.transaction(async (tx) => {
@@ -536,6 +569,9 @@ export async function runSolve(occasionId: string) {
 
     if (!occ) {
       throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+    }
+    if (expectedRev !== undefined && occ.rev !== expectedRev) {
+      throw new AppError(409, "STALE_REVISION", `Occasion revision mismatch. Expected ${occ.rev}, got ${expectedRev}.`);
     }
     if (!occ.batchId) {
       throw new AppError(

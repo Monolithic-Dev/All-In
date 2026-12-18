@@ -14,6 +14,7 @@ const constraintsSchema = z.object({
   timeWindowStartIso: z.string().datetime(),
   timeWindowEndIso: z.string().datetime(),
   adultConsentConfirmed: z.literal(true),
+  expectedRev: z.number().int().positive().optional(),
 });
 
 export async function GET(
@@ -41,7 +42,7 @@ export async function PUT(
     const { id } = await context.params;
     const actor = await requireActor(id);
     const body = await parseJsonBody(request, constraintsSchema);
-    const result = await upsertMyConstraints(id, actor.memberId, body);
+    const result = await upsertMyConstraints(id, actor.memberId, body, body.expectedRev);
     return jsonResponse(result, 200, requestId);
   } catch (err) {
     return errorResponse(err, requestId);
