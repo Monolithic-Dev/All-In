@@ -1,3 +1,8 @@
+/**
+ * @file Occasion domain service orchestrating lifecycle mutations, privacy isolation, and planning.
+ * Usage: Import in Next.js /api/v1 route handlers and integration tests to execute transactional
+ * occasion, invite, private input, evidence, solve, consent, and simulated receipt flows.
+ */
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { fetchFixtureEvidenceBundle } from "@/adapters/mcp/fixtureAdapter";
@@ -21,6 +26,7 @@ import { AppError } from "@/server/http/response";
 import {
   computePlanHmac,
   decryptJson,
+  deriveCsrfToken,
   encryptJson,
   generateToken,
   sha256,
@@ -31,8 +37,8 @@ import {
   type EvidenceFactInput,
   type MemberAssignmentResult,
   type MemberConstraintInput,
-  type SharedPlanSummary,
 } from "@/domains/planning/solver";
+import { parseOffsetInstant } from "@/shared/time";
 
 export interface PrivateConstraintPayload {
   budgetMaxPaise: number;
@@ -46,20 +52,125 @@ function buildAad(occasionId: string, memberId: string): string {
   return `${occasionId}:${memberId}`;
 }
 
-export async function createOccasion(input: {
+export interface CreateOccasionInput {
   title: string;
   areaLabel: string;
   targetSize: number;
-  plannedStartIso: string;
+  startAt: string;
+  originalLabel?: string | null;
+  originalStart?: string | null;
   approvedContext: boolean;
-}) {
-  if (!input.approvedContext) {
+  adultConsent: boolean;
+  mode?: "FIXTURE";
+}
+
+export interface RedeemInviteInput {
+  token: string;
+  adultConsent: boolean;
+}
+
+export interface SharedViewDto {
+  occasionId: string;
+  rev: number;
+  state: typeof occasion.$inferSelect.state;
+  mode: typeof occasion.$inferSelect.mode;
+  rosterSize: number;
+  expiresAt: string;
+  title: string;
+  areaLabel: string;
+  targetSize: number;
+  startAt: string;
+  originalLabel: string | null;
+  originalStart: string | null;
+}
+
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Parses an offset ISO string and rethrows validation failures as HTTP 400 INVALID_INPUT.
+ * Ensures client-supplied schedule timestamps carry explicit timezone offsets before DB writes.
+ */
+function parseRequiredOffsetIso(value: string, fieldName: string): Date {
+  try {
+    return parseOffsetInstant(value);
+  } catch {
     throw new AppError(
       400,
-      "CONSENT_REQUIRED",
+      "INVALID_INPUT",
+      `${fieldName} must be an ISO-8601 timestamp with explicit timezone offset.`,
+    );
+  }
+}
+
+/**
+ * Computes occasion TTL expiry as min(created + 24h, start + 2h) and rejects elapsed windows.
+ * Enforces D03 ephemerality while guaranteeing Postgres expires_at > created_at invariants hold.
+ */
+export function computeOccasionExpiresAt(now: Date, startAt: Date): Date {
+  const cappedMs = Math.min(
+    now.getTime() + TWENTY_FOUR_HOURS_MS,
+    startAt.getTime() + TWO_HOURS_MS,
+  );
+  if (cappedMs <= now.getTime()) {
+    throw new AppError(
+      400,
+      "INVALID_INPUT",
+      "Occasion start time window has already elapsed.",
+    );
+  }
+  return new Date(cappedMs);
+}
+
+/**
+ * Projects a stored occasion row and active member count into the strict OpenAPI Shared DTO.
+ * Strips all private counts, budgets, approval tallies, and participant identifiers before return.
+ */
+export function toSharedDto(
+  occ: typeof occasion.$inferSelect,
+  rosterSize: number,
+): SharedViewDto {
+  return {
+    occasionId: occ.id,
+    rev: occ.rev,
+    state: occ.state,
+    mode: occ.mode,
+    rosterSize,
+    expiresAt: occ.expiresAt.toISOString(),
+    title: occ.title,
+    areaLabel: occ.areaLabel,
+    targetSize: occ.targetSize,
+    startAt: occ.plannedStart.toISOString(),
+    originalLabel: occ.originalLabel,
+    originalStart: occ.originalStart ? occ.originalStart.toISOString() : null,
+  };
+}
+
+/**
+ * Creates a new FIXTURE occasion, active HOST member, and host session inside one transaction.
+ * Enforces adult/context consent, offset timestamps, and min(24h, start + 2h) ephemeral expiry.
+ */
+export async function createOccasion(input: CreateOccasionInput) {
+  if (!input.approvedContext || !input.adultConsent) {
+    throw new AppError(
+      400,
+      "INVALID_INPUT",
       "Approved adult voluntary context is required.",
     );
   }
+  if (input.mode && input.mode !== "FIXTURE") {
+    throw new AppError(
+      400,
+      "INVALID_INPUT",
+      "Only FIXTURE mode is enabled.",
+    );
+  }
+
+  const plannedStart = parseRequiredOffsetIso(input.startAt, "startAt");
+  const originalStart =
+    input.originalStart !== undefined && input.originalStart !== null
+      ? parseRequiredOffsetIso(input.originalStart, "originalStart")
+      : null;
 
   const db = getDb();
   const occasionId = randomUUID();
@@ -67,8 +178,8 @@ export async function createOccasion(input: {
   const sessionId = randomUUID();
   const { raw: sessionToken, hash: tokenHash } = generateToken();
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  const plannedStart = new Date(input.plannedStartIso);
+  const expiresAt = computeOccasionExpiresAt(now, plannedStart);
+  const csrf = deriveCsrfToken(sessionToken);
 
   await db.transaction(async (tx) => {
     await tx.insert(occasion).values({
@@ -76,13 +187,17 @@ export async function createOccasion(input: {
       title: input.title,
       areaLabel: input.areaLabel,
       targetSize: input.targetSize,
+      originalLabel: input.originalLabel ?? null,
+      originalStart,
       plannedStart,
-      approvedContext: input.approvedContext,
+      approvedContext: true,
       mode: "FIXTURE",
       state: "COLLECTING",
       rev: 1,
       lockedRoster: false,
       expiresAt,
+      createdAt: now,
+      updatedAt: now,
     });
 
     await tx.insert(member).values({
@@ -104,6 +219,8 @@ export async function createOccasion(input: {
   return {
     occasionId,
     memberId: hostMemberId,
+    rev: 1,
+    csrf,
     role: "HOST" as const,
     sessionToken,
     expiresAt: expiresAt.toISOString(),
@@ -156,9 +273,21 @@ export async function issueInvite(occasionId: string, actorMemberId: string) {
   return { inviteId, inviteToken, expiresAt: expiresAt.toISOString() };
 }
 
-export async function redeemInvite(rawToken: string) {
+/**
+ * Redeems a single-use invite token with explicit adult consent, minting a MEMBER session.
+ * Rejects expired, revoked, already redeemed, locked, or full-roster occasions atomically.
+ */
+export async function redeemInvite(input: RedeemInviteInput) {
+  if (!input.adultConsent) {
+    throw new AppError(
+      400,
+      "INVALID_INPUT",
+      "Adult consent is required to redeem an invite.",
+    );
+  }
+
   const db = getDb();
-  const tokenHash = sha256(rawToken);
+  const tokenHash = sha256(input.token);
   const now = new Date();
 
   return db.transaction(async (tx) => {
@@ -176,7 +305,7 @@ export async function redeemInvite(rawToken: string) {
       .limit(1);
 
     if (!inv) {
-      throw new AppError(400, "INVALID_INVITE", "Invite is invalid or expired.");
+      throw new AppError(400, "INVALID_INPUT", "Invite is invalid or expired.");
     }
 
     const [occ] = await tx
@@ -186,10 +315,13 @@ export async function redeemInvite(rawToken: string) {
       .limit(1);
 
     if (!occ) {
-      throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (occ.expiresAt <= now) {
+      throw new AppError(410, "EXPIRED", "Occasion has expired.");
     }
     if (occ.lockedRoster) {
-      throw new AppError(409, "ROSTER_LOCKED", "Roster is locked.");
+      throw new AppError(409, "CONFLICT", "Roster is locked.");
     }
 
     const activeMembers = await tx
@@ -198,12 +330,13 @@ export async function redeemInvite(rawToken: string) {
       .where(and(eq(member.occasionId, occ.id), eq(member.status, "ACTIVE")));
 
     if (activeMembers.length >= occ.targetSize) {
-      throw new AppError(409, "ROSTER_FULL", "Occasion has reached target size.");
+      throw new AppError(409, "CONFLICT", "Occasion has reached target size.");
     }
 
     const memberId = randomUUID();
     const sessionId = randomUUID();
     const { raw: sessionToken, hash: sessionHash } = generateToken();
+    const csrf = deriveCsrfToken(sessionToken);
 
     await tx.insert(member).values({
       id: memberId,
@@ -228,6 +361,8 @@ export async function redeemInvite(rawToken: string) {
     return {
       occasionId: occ.id,
       memberId,
+      rev: occ.rev,
+      csrf,
       role: "MEMBER" as const,
       sessionToken,
       expiresAt: occ.expiresAt.toISOString(),
@@ -235,7 +370,11 @@ export async function redeemInvite(rawToken: string) {
   });
 }
 
-export async function getSharedView(occasionId: string) {
+/**
+ * Loads an occasion and active roster count and returns the zero-leak Shared DTO.
+ * Never queries private inputs, approval counts, or proposal details on shared summary reads.
+ */
+export async function getSharedView(occasionId: string): Promise<SharedViewDto> {
   const db = getDb();
   const [occ] = await db
     .select()
@@ -244,56 +383,15 @@ export async function getSharedView(occasionId: string) {
     .limit(1);
 
   if (!occ) {
-    throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
+    throw new AppError(404, "NOT_FOUND", "Occasion not found.");
   }
 
   const activeMembers = await db
-    .select({ id: member.id, role: member.role })
+    .select({ id: member.id })
     .from(member)
     .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
 
-  let activePlanSummary: SharedPlanSummary | null = null;
-  let receiptSummary: { reference: string; createdAt: string; publicSummary: unknown } | null = null;
-
-  if (occ.currentPlanId) {
-    const [p] = await db
-      .select()
-      .from(plan)
-      .where(and(eq(plan.id, occ.currentPlanId), eq(plan.state, "ACTIVE")))
-      .limit(1);
-
-    if (p) {
-      activePlanSummary = p.sharedPlanJson as SharedPlanSummary;
-      const [rec] = await db
-        .select()
-        .from(simReceipt)
-        .where(and(eq(simReceipt.planId, p.id), isNull(simReceipt.supersededAt)))
-        .limit(1);
-
-      if (rec) {
-        receiptSummary = {
-          reference: rec.reference,
-          createdAt: rec.createdAt.toISOString(),
-          publicSummary: rec.publicSummaryJson,
-        };
-      }
-    }
-  }
-
-  return {
-    id: occ.id,
-    title: occ.title,
-    areaLabel: occ.areaLabel,
-    targetSize: occ.targetSize,
-    plannedStart: occ.plannedStart.toISOString(),
-    mode: occ.mode,
-    state: occ.state,
-    rev: occ.rev,
-    lockedRoster: occ.lockedRoster,
-    activeMemberCount: activeMembers.length,
-    activePlan: activePlanSummary,
-    receipt: receiptSummary,
-  };
+  return toSharedDto(occ, activeMembers.length);
 }
 
 export async function getMeView(occasionId: string, memberId: string) {
