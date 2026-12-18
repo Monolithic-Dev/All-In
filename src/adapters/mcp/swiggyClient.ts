@@ -11,9 +11,9 @@ const READ_ONLY_TOOLS = new Set([
   "get_available_slots",
 ]);
 
-function getConfig() {
-  const url = process.env.SWIGGY_MCP_URL;
-  const token = process.env.SWIGGY_MCP_ACCESS_TOKEN;
+function getConfig(accessToken?: string) {
+  const url = process.env.SWIGGY_MCP_URL ?? "https://mcp.swiggy.com/dineout";
+  const token = accessToken ?? process.env.SWIGGY_MCP_ACCESS_TOKEN;
   if (!url || !token) return null;
   return { url, token };
 }
@@ -51,8 +51,9 @@ async function rpc(
 export async function callSwiggyReadTool(
   name: "search_restaurants_dineout" | "get_restaurant_details" | "get_available_slots",
   args: Record<string, unknown>,
+  accessToken?: string,
 ) {
-  const config = getConfig();
+  const config = getConfig(accessToken);
   if (!config) return null;
   if (!READ_ONLY_TOOLS.has(name)) throw new Error("MCP write tool is not permitted.");
   return rpc(config.url, config.token, Date.now(), "tools/call", {
@@ -61,8 +62,8 @@ export async function callSwiggyReadTool(
   });
 }
 
-export async function probeSwiggyMcp() {
-  const config = getConfig();
+export async function probeSwiggyMcp(accessToken?: string) {
+  const config = getConfig(accessToken);
   if (!config) return { configured: false as const };
 
   const initialized = await rpc(config.url, config.token, 1, "initialize", {

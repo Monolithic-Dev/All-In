@@ -1,5 +1,7 @@
 import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
+import { cookies } from "next/headers";
+import { SWIGGY_ACCESS_COOKIE } from "@/server/auth/swiggy";
 
 const AREAS: Record<string, { latitude: number; longitude: number }> = {
   indiranagar: { latitude: 12.9784, longitude: 77.6408 },
@@ -15,11 +17,12 @@ export async function GET(request: Request) {
     const query = url.searchParams.get("query")?.trim() || "restaurant";
     const area = url.searchParams.get("area")?.trim() || "Indiranagar";
     const coordinates = AREAS[area.toLowerCase()] ?? AREAS.bengaluru;
+    const accessToken = (await cookies()).get(SWIGGY_ACCESS_COOKIE)?.value;
     const result = await callSwiggyReadTool("search_restaurants_dineout", {
       query,
       ...coordinates,
       limit: 10,
-    });
+    }, accessToken);
     if (!result) return jsonResponse({ source: "FIXTURE", restaurants: [] }, 200, requestId);
     return jsonResponse({ source: "SWIGGY_MCP", result }, 200, requestId);
   } catch (error) {

@@ -62,6 +62,9 @@ export default function IntegrationsPage() {
             Read-only Model Context Protocol adapter for verified menu, fee,
             slot, and capacity evidence.
           </p>
+          <a href="/api/v1/mcp/auth/start" className="mt-4 inline-flex rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400">
+            Connect Swiggy Dineout
+          </a>
         </div>
         <span className="flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
           <CheckCircle2 className="h-3.5 w-3.5" />
