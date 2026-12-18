@@ -1,9 +1,10 @@
 import { registerLocalMcpEvidence } from "@/domains/occasions/service";
-import { assertSameOrigin, requireActor } from "@/server/http/auth";
+import { assertCsrf, assertSameOrigin, requireActor } from "@/server/http/auth";
 import {
+  AppError,
   errorResponse,
   getRequestId,
-  jsonResponse,
+  okResponse,
 } from "@/server/http/response";
 
 export async function POST(
@@ -14,9 +15,11 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id } = await context.params;
-    await requireActor(id);
+    const actor = await requireActor(id);
+    if (actor.role !== "HOST") throw new AppError(403, "FORBIDDEN", "Only the host can register evidence.");
+    assertCsrf(request, actor.csrf);
     const result = await registerLocalMcpEvidence(id);
-    return jsonResponse(result, 201, requestId);
+    return okResponse(result, 201, requestId);
   } catch (err) {
     return errorResponse(err, requestId);
   }
