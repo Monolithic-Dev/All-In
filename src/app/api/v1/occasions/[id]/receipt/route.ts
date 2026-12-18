@@ -1,4 +1,4 @@
-import { issueSimulatedReceipt } from "@/domains/occasions/service";
+import { getSimulatedReceipt, issueSimulatedReceipt } from "@/domains/occasions/service";
 import { assertSameOrigin, requireActor } from "@/server/http/auth";
 import {
   AppError,
@@ -30,6 +30,20 @@ export async function POST(
       idempotencyKey,
     );
     return jsonResponse(result, 201, requestId);
+  } catch (err) {
+    return errorResponse(err, requestId);
+  }
+}
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const requestId = getRequestId(request);
+  try {
+    const { id } = await context.params;
+    await requireActor(id);
+    return jsonResponse(await getSimulatedReceipt(id), 200, requestId);
   } catch (err) {
     return errorResponse(err, requestId);
   }

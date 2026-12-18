@@ -895,6 +895,24 @@ export async function issueSimulatedReceipt(
   });
 }
 
+export async function getSimulatedReceipt(occasionId: string) {
+  const db = getDb();
+  const [receipt] = await db
+    .select()
+    .from(simReceipt)
+    .where(and(eq(simReceipt.occasionId, occasionId), isNull(simReceipt.supersededAt)))
+    .limit(1);
+  if (!receipt) throw new AppError(404, "RECEIPT_NOT_FOUND", "No simulated receipt exists yet.");
+  return {
+    receiptId: receipt.id,
+    reference: receipt.reference,
+    createdAt: receipt.createdAt.toISOString(),
+    publicSummary: receipt.publicSummaryJson,
+    simulated: true as const,
+    reservationMade: false as const,
+  };
+}
+
 export async function withdrawMember(occasionId: string, memberId: string) {
   const db = getDb();
   return db.transaction(async (tx) => {
