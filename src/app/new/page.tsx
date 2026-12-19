@@ -1,3 +1,7 @@
+/**
+ * @file Zero-login outing creation page (`/new`).
+ * Usage: Bootstraps a FIXTURE occasion via POST /api/v1/occasions and redirects to `/o/[id]`.
+ */
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -11,11 +15,16 @@ export default function NewOccasionPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  /**
+   * Submits the OpenAPI Create occasion payload and redirects to the new workspace.
+   * Sends explicit adultConsent, approvedContext, FIXTURE mode, and offset startAt.
+   */
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
+      const startAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
       const response = await fetch("/api/v1/occasions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -23,13 +32,18 @@ export default function NewOccasionPage() {
           title,
           areaLabel,
           targetSize,
-          plannedStartIso: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+          startAt,
+          originalLabel: title,
+          originalStart: startAt,
           approvedContext: true,
+          adultConsent: true,
+          mode: "FIXTURE",
         }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? "Could not create outing.");
-      router.push(`/o/${body.occasionId}`);
+      const occasionId = body.data?.occasionId ?? body.occasionId;
+      router.push(`/o/${occasionId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create outing.");
     } finally {
