@@ -1,13 +1,38 @@
 /**
  * @file Idempotent simulated receipt issuance and read-back domain operations.
- * Usage: Re-exported via `src/domains/occasions/service.ts` for `/receipt` API handlers.
+ * Usage: Re-exported via `src/domains/occasions/service.ts` for `/sim-receipt` and `/receipt`.
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
+import type { SharedPlanSummary } from "@/domains/planning/solver";
 import { getDb } from "@/server/db";
 import { idempotency, occasion, plan, simReceipt } from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
 import { sha256 } from "@/server/security/crypto";
+
+/**
+ * Formats a stored simulated receipt row and its shared plan summary into OpenAPI Receipt DTO.
+ * Always marks mode as FIXTURE and simulated as true so no real reservation is implied.
+ */
+function toReceiptDto(
+  rec: typeof simReceipt.$inferSelect,
+  idempotentReplay: boolean,
+) {
+  const summary = (rec.publicSummaryJson ?? {}) as Partial<SharedPlanSummary>;
+  return {
+    receiptId: rec.id,
+    reference: rec.reference,
+    mode: "FIXTURE" as const,
+    simulated: true as const,
+    superseded: rec.supersededAt !== null,
+    venueLabel: summary.venueName ?? "Fixture Venue",
+    startAt: summary.slotStartIso ?? rec.createdAt.toISOString(),
+    createdAt: rec.createdAt.toISOString(),
+    publicSummary: rec.publicSummaryJson,
+    idempotentReplay,
+    reservationMade: false as const,
+  };
+}
 
 /**
  * Issues a simulated (non-booking) receipt once unanimous consent reaches READY_SIM.
@@ -17,6 +42,8 @@ export async function issueSimulatedReceipt(
   occasionId: string,
   actorMemberId: string,
   idempotencyKey: string,
+  expectedRev?: number,
+  expectedPlanId?: string,
 ) {
   const db = getDb();
   const keyHash = sha256(idempotencyKey);
@@ -42,13 +69,7 @@ export async function issueSimulatedReceipt(
         .where(eq(simReceipt.id, existingIdem.resultingReceiptId))
         .limit(1);
       if (rec) {
-        return {
-          receiptId: rec.id,
-          reference: rec.reference,
-          createdAt: rec.createdAt.toISOString(),
-          publicSummary: rec.publicSummaryJson,
-          idempotentReplay: true,
-        };
+        return toReceiptDto(rec, true);
       }
     }
 
@@ -59,12 +80,18 @@ export async function issueSimulatedReceipt(
       .limit(1);
 
     if (!occ || !occ.currentPlanId) {
-      throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion or plan not found.");
+      throw new AppError(404, "NOT_FOUND", "Occasion or plan not found.");
+    }
+    if (expectedRev !== undefined && occ.rev !== expectedRev) {
+      throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+    }
+    if (expectedPlanId !== undefined && occ.currentPlanId !== expectedPlanId) {
+      throw new AppError(404, "NOT_FOUND", "Plan not found for occasion.");
     }
     if (occ.state !== "READY_SIM") {
       throw new AppError(
         409,
-        "CONSENT_NOT_UNANIMOUS",
+        "CONFLICT",
         "Unanimous acceptance is required before issuing a simulated receipt.",
       );
     }
@@ -76,20 +103,25 @@ export async function issueSimulatedReceipt(
       .limit(1);
 
     if (!activePlan) {
-      throw new AppError(404, "PLAN_NOT_FOUND", "Active plan not found.");
+      throw new AppError(404, "NOT_FOUND", "Active plan not found.");
     }
 
     const receiptId = randomUUID();
     const reference = `SIM-${receiptId.slice(0, 8).toUpperCase()}`;
+    const now = new Date();
 
-    await tx.insert(simReceipt).values({
-      id: receiptId,
-      occasionId,
-      planId: activePlan.id,
-      rev: occ.rev,
-      reference,
-      publicSummaryJson: activePlan.sharedPlanJson,
-    });
+    const [inserted] = await tx
+      .insert(simReceipt)
+      .values({
+        id: receiptId,
+        occasionId,
+        planId: activePlan.id,
+        rev: occ.rev,
+        reference,
+        publicSummaryJson: activePlan.sharedPlanJson,
+        createdAt: now,
+      })
+      .returning();
 
     await tx.insert(idempotency).values({
       occasionId,
@@ -103,22 +135,20 @@ export async function issueSimulatedReceipt(
 
     await tx
       .update(occasion)
-      .set({ state: "SIMULATED", updatedAt: new Date() })
+      .set({ state: "SIMULATED", updatedAt: now })
       .where(eq(occasion.id, occasionId));
 
-    return {
-      receiptId,
-      reference,
-      createdAt: new Date().toISOString(),
-      publicSummary: activePlan.sharedPlanJson,
-      idempotentReplay: false,
-    };
+    if (!inserted) {
+      throw new AppError(500, "INTERNAL_ERROR", "Failed to create simulated receipt.");
+    }
+
+    return toReceiptDto(inserted, false);
   });
 }
 
 /**
- * Fetches the active non-superseded simulated receipt for an occasion.
- * Returns explicit simulated=true and reservationMade=false markers.
+ * Fetches the active non-superseded simulated receipt for an occasion or null if none exists.
+ * Returns OpenAPI Receipt fields with explicit simulated=true and reservationMade=false markers.
  */
 export async function getSimulatedReceipt(occasionId: string) {
   const db = getDb();
@@ -127,13 +157,8 @@ export async function getSimulatedReceipt(occasionId: string) {
     .from(simReceipt)
     .where(and(eq(simReceipt.occasionId, occasionId), isNull(simReceipt.supersededAt)))
     .limit(1);
-  if (!receipt) throw new AppError(404, "RECEIPT_NOT_FOUND", "No simulated receipt exists yet.");
-  return {
-    receiptId: receipt.id,
-    reference: receipt.reference,
-    createdAt: receipt.createdAt.toISOString(),
-    publicSummary: receipt.publicSummaryJson,
-    simulated: true as const,
-    reservationMade: false as const,
-  };
+  if (!receipt) {
+    return null;
+  }
+  return toReceiptDto(receipt, false);
 }
