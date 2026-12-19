@@ -29,22 +29,23 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav className="flex items-center gap-0.5 sm:gap-2">
           {NAV_LINKS.map((item) => {
             const Icon = item.icon;
             const active = pathname?.startsWith(item.href);
             return (
               <Link
                 key={item.href}
+                aria-label={item.label}
                 href={item.href}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition sm:text-sm ${
+                className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition sm:px-3 sm:text-sm ${
                   active
                     ? "bg-black/5 text-amber-600 dark:bg-white/10 dark:text-amber-300"
                     : "text-zinc-600 hover:bg-black/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
           })}
@@ -53,10 +54,11 @@ export function Navbar() {
 
           <Link
             href="/login"
-            className="ml-1 flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 shadow-md shadow-amber-500/20 transition hover:brightness-110 sm:text-sm"
+            aria-label="Sign in"
+            className="ml-1 flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 shadow-md shadow-amber-500/20 transition hover:brightness-110 sm:px-3.5 sm:text-sm"
           >
             <LogIn className="h-3.5 w-3.5" />
-            <span>Sign In</span>
+            <span className="hidden sm:inline">Sign In</span>
           </Link>
         </nav>
       </div>

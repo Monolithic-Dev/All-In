@@ -60,6 +60,7 @@ export default function JoinPage() {
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">Join privately</p>
       <h1 className="mt-3 text-4xl font-bold text-zinc-900 dark:text-white">Bring your constraints. Keep them private.</h1>
       <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">Redeem the invite from your host. No account is required for the group flow.</p>
+      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-amber-600">Fixture mode · No external writes</p>
       <form onSubmit={submit} className="mt-8 flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-zinc-900">
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
         <label className="flex flex-col gap-2 text-sm font-medium">Invite token<input required value={inviteToken} onChange={(e) => setInviteToken(e.target.value)} placeholder="Paste your invite token" className="rounded-lg border border-black/15 bg-transparent px-3 py-3 dark:border-white/15" /></label>
