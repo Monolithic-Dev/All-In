@@ -408,16 +408,16 @@ export default function OccasionPage() {
             <button
               type="button"
               onClick={handleIssueInvite}
-              disabled={busy}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
+              disabled={busy || !me?.csrf}
+              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
             >
               Issue Invite Link
             </button>
             <button
               type="button"
               onClick={handleFreezeRoster}
-              disabled={busy}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
+              disabled={busy || !me?.csrf}
+              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
             >
               Freeze Roster
             </button>
@@ -455,8 +455,8 @@ export default function OccasionPage() {
                   <button
                     type="button"
                     onClick={() => handlePropose(cand.candidateId)}
-                    disabled={busy}
-                    className="rounded bg-amber-500 px-3 py-1 font-semibold text-stone-950 hover:bg-amber-400"
+                    disabled={busy || !me?.csrf}
+                    className="rounded bg-amber-500 px-3 py-1 font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
                   >
                     Propose Candidate
                   </button>

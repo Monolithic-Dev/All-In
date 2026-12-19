@@ -23,7 +23,9 @@ test.describe("Vertical slice 2-context smoke", () => {
       await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
       await expect(hostPage.getByText("COLLECTING")).toBeVisible();
 
-      await hostPage.getByRole("button", { name: /issue invite/i }).click();
+      const issueBtn = hostPage.getByRole("button", { name: /issue invite/i });
+      await expect(issueBtn).toBeEnabled();
+      await issueBtn.click();
       const inviteCodeEl = hostPage.locator("code").first();
       await expect(inviteCodeEl).toBeVisible();
       const inviteCode = (await inviteCodeEl.innerText()).trim();
@@ -90,8 +92,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       await receiptBtn.click();
       await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
     } finally {
-      await hostContext.close();
-      await guestContext.close();
+      await Promise.allSettled([hostContext.close(), guestContext.close()]);
     }
   });
 });
