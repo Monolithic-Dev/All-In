@@ -43,6 +43,22 @@ interface MeView {
   myDecision?: "ACCEPT" | "DECLINE" | null;
 }
 
+interface OwnProposalView {
+  planId: string;
+  rev: number;
+  venueLabel: string;
+  ownMealLabel: string;
+  totalUpperPaise: number;
+  decision: "ACCEPT" | "DECLINE" | null;
+}
+
+interface CandidateView {
+  candidateId: string;
+  venueLabel: string;
+  startAt: string;
+  changeLabel: string;
+}
+
 interface EvidencePreview {
   status: string;
   sampleFacts: Array<{
@@ -58,6 +74,9 @@ export default function OccasionPage() {
   const [shared, setShared] = useState<SharedView | null>(null);
   const [me, setMe] = useState<MeView | null>(null);
   const [evidencePreview, setEvidencePreview] = useState<EvidencePreview | null>(null);
+  const [ownProposal, setOwnProposal] = useState<OwnProposalView | null>(null);
+  const [batchId, setBatchId] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<CandidateView[]>([]);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [receiptRef, setReceiptRef] = useState<string | null>(null);
   const [budgetRupees, setBudgetRupees] = useState(600);
@@ -67,9 +86,11 @@ export default function OccasionPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const [sRes, mRes] = await Promise.all([
+      const [sRes, mRes, pRes, rRes] = await Promise.all([
         fetch(`/api/v1/occasions/${occasionId}`),
         fetch(`/api/v1/occasions/${occasionId}/me`),
+        fetch(`/api/v1/occasions/${occasionId}/proposal/me`),
+        fetch(`/api/v1/occasions/${occasionId}/receipt`),
       ]);
       let sharedData: SharedView | null = null;
       if (sRes.ok) {
@@ -80,6 +101,15 @@ export default function OccasionPage() {
       if (mRes.ok) {
         const payload = await mRes.json();
         setMe(payload.data ?? payload);
+      }
+      if (pRes.ok) {
+        const payload = await pRes.json();
+        setOwnProposal(payload.data ?? null);
+      }
+      if (rRes.ok) {
+        const payload = await rRes.json();
+        const rec = payload.data ?? null;
+        if (rec?.reference) setReceiptRef(rec.reference);
       }
       if (sharedData) {
         const evidenceRes = await fetch(
@@ -102,13 +132,43 @@ export default function OccasionPage() {
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/invites`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
+        body: JSON.stringify({ expectedRev: shared?.rev ?? me?.expectedRev ?? 1 }),
       });
-      const data = await res.json();
+      const payload = await res.json();
       if (!res.ok) {
-        setError(data.error?.message ?? "Could not issue invite.");
+        setError(payload.error?.message ?? "Could not issue invite.");
         return;
       }
-      setInviteToken(data.inviteToken);
+      const data = payload.data ?? payload;
+      setInviteToken(data.inviteToken ?? data.inviteLink ?? null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleFreezeRoster() {
+    if (!shared) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/occasions/${occasionId}/freeze`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
+        body: JSON.stringify({ expectedRev: shared.rev }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setError(payload.error?.message ?? "Could not freeze roster.");
+        return;
+      }
+      await refresh();
     } finally {
       setBusy(false);
     }
@@ -156,17 +216,33 @@ export default function OccasionPage() {
   }
 
   async function handleRegisterEvidence() {
+    if (!shared) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/occasions/${occasionId}/evidence`, {
+      const res = await fetch(`/api/v1/occasions/${occasionId}/evidence/batch`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
+        body: JSON.stringify({
+          expectedRev: shared.rev,
+          fixtureRefs: [
+            "fixture:menu:bowl-1",
+            "fixture:charge:1",
+            "fixture:slot:1",
+            "fixture:cap:1",
+          ],
+        }),
       });
-      const data = await res.json();
+      const payload = await res.json();
       if (!res.ok) {
-        setError(data.error?.message ?? "Failed to register evidence.");
+        setError(payload.error?.message ?? "Failed to register evidence.");
         return;
       }
+      const data = payload.data ?? payload;
+      if (data.batchId) setBatchId(data.batchId);
       await refresh();
     } finally {
       setBusy(false);
@@ -174,15 +250,56 @@ export default function OccasionPage() {
   }
 
   async function handleSolve() {
+    if (!shared || !batchId) {
+      setError("Register an evidence batch before solving.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/v1/occasions/${occasionId}/solve`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
+        body: JSON.stringify({
+          expectedRev: shared.rev,
+          batchId,
+        }),
       });
-      const data = await res.json();
+      const payload = await res.json();
       if (!res.ok) {
-        setError(data.error?.message ?? "Solve failed.");
+        setError(payload.error?.message ?? "Solve failed.");
+        return;
+      }
+      const data = payload.data ?? payload;
+      setCandidates(data.candidates ?? []);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePropose(candidateId: string) {
+    if (!shared) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/occasions/${occasionId}/proposals`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+        },
+        body: JSON.stringify({
+          expectedRev: shared.rev,
+          candidateId,
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setError(payload.error?.message ?? "Proposal failed.");
         return;
       }
       await refresh();
@@ -192,15 +309,21 @@ export default function OccasionPage() {
   }
 
   async function handleConsent(decision: "ACCEPT" | "DECLINE") {
-    if (!shared) return;
+    if (!shared || !ownProposal) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/occasions/${occasionId}/consent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rev: shared.rev, decision }),
-      });
+      const res = await fetch(
+        `/api/v1/occasions/${occasionId}/proposals/${ownProposal.planId}/decision`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
+          },
+          body: JSON.stringify({ expectedRev: shared.rev, decision }),
+        },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.error?.message ?? "Consent failed.");
@@ -213,21 +336,29 @@ export default function OccasionPage() {
   }
 
   async function handleReceipt() {
+    if (!shared || !ownProposal) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/occasions/${occasionId}/receipt`, {
+      const res = await fetch(`/api/v1/occasions/${occasionId}/sim-receipt`, {
         method: "POST",
         headers: {
-          "Idempotency-Key": `sim-${occasionId}-${shared?.rev ?? 1}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+          ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}),
         },
+        body: JSON.stringify({
+          expectedRev: shared.rev,
+          planId: ownProposal.planId,
+        }),
       });
-      const data = await res.json();
+      const payload = await res.json();
       if (!res.ok) {
-        setError(data.error?.message ?? "Receipt failed.");
+        setError(payload.error?.message ?? "Receipt failed.");
         return;
       }
-      setReceiptRef(data.reference ?? data.data?.reference ?? null);
+      const data = payload.data ?? payload;
+      setReceiptRef(data.reference ?? null);
       await refresh();
     } finally {
       setBusy(false);
@@ -284,11 +415,19 @@ export default function OccasionPage() {
             </button>
             <button
               type="button"
+              onClick={handleFreezeRoster}
+              disabled={busy}
+              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
+            >
+              Freeze Roster
+            </button>
+            <button
+              type="button"
               onClick={handleRegisterEvidence}
               disabled={busy}
               className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
             >
-              Load evidence preview
+              Register Fixture Evidence
             </button>
             <button
               type="button"
@@ -299,6 +438,32 @@ export default function OccasionPage() {
               Run Deterministic Solver
             </button>
           </div>
+
+          {candidates.length > 0 && (
+            <div className="mt-4 flex flex-col gap-2">
+              {candidates.map((cand) => (
+                <div
+                  key={cand.candidateId}
+                  className="flex items-center justify-between rounded-lg border border-stone-700 bg-stone-950 p-3 text-xs text-stone-200"
+                >
+                  <div>
+                    <span className="font-semibold text-amber-300">
+                      {cand.venueLabel}
+                    </span>{" "}
+                    · {cand.changeLabel}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handlePropose(cand.candidateId)}
+                    disabled={busy}
+                    className="rounded bg-amber-500 px-3 py-1 font-semibold text-stone-950 hover:bg-amber-400"
+                  >
+                    Propose Candidate
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           {inviteToken && (
             <div className="mt-4 rounded-lg border border-stone-700 bg-stone-950 p-3 text-xs text-stone-300">
@@ -374,23 +539,23 @@ export default function OccasionPage() {
           <h2 className="text-lg font-semibold text-stone-100">
             My Proposal & Consent
           </h2>
-          {me?.myAssignment ? (
+          {ownProposal ? (
             <div className="rounded-lg border border-stone-700 bg-stone-950 p-4 text-sm text-stone-200">
               <p className="font-medium text-amber-300">
-                {me.myAssignment.venueName}
+                {ownProposal.venueLabel}
               </p>
-              <p>Meal: {me.myAssignment.mealName}</p>
+              <p>Meal: {ownProposal.ownMealLabel}</p>
               <p>
-                Total: ₹{(me.myAssignment.totalCostPaise / 100).toFixed(2)}
+                Total: ₹{(ownProposal.totalUpperPaise / 100).toFixed(2)}
               </p>
               <p className="mt-1 text-xs text-stone-400">
-                Your decision: {me.myDecision ?? "Pending"}
+                Your decision: {ownProposal.decision ?? "Pending"}
               </p>
             </div>
           ) : (
             <p className="text-sm text-stone-400">
               No active proposal yet. Submit constraints, register evidence, and
-              run the solver.
+              propose a solved candidate.
             </p>
           )}
 

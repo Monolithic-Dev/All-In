@@ -1,7 +1,13 @@
+/**
+ * @file Zero-login invite redemption page (`/join`).
+ * Usage: Extracts `#token=...` from window.location.hash, erases the hash via replaceState,
+ * and redeems via POST /api/v1/invites/redeem.
+ */
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { extractInviteTokenFromHash } from "@/shared/inviteFragment";
 
 export default function JoinPage() {
   const router = useRouter();
@@ -9,6 +15,22 @@ export default function JoinPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const tokenFromHash = extractInviteTokenFromHash(window.location.hash);
+    if (tokenFromHash) {
+      setInviteToken(tokenFromHash);
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
+  }, []);
+
+  /**
+   * Redeems the invite token with explicit adultConsent=true and redirects to `/o/[id]`.
+   * Unwraps the OpenAPI Boot response envelope on HTTP 201.
+   */
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -17,11 +39,15 @@ export default function JoinPage() {
       const response = await fetch("/api/v1/invites/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteToken: inviteToken.trim() }),
+        body: JSON.stringify({
+          token: inviteToken.trim(),
+          adultConsent: true,
+        }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? "Invite could not be redeemed.");
-      router.push(`/o/${body.occasionId}`);
+      const occasionId = body.data?.occasionId ?? body.occasionId;
+      router.push(`/o/${occasionId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invite could not be redeemed.");
     } finally {
