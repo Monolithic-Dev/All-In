@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { and, eq } from "drizzle-orm";
 import { getDb, closeDb } from "@/server/db";
-import { fact, factBatch, occasion } from "@/server/db/schema";
+import { fact, factBatch, occasion, simReceipt } from "@/server/db/schema";
 
 export function assertFixturePriceChangeAllowed(mode: string): void {
   if (mode !== "FIXTURE") {
@@ -55,6 +55,7 @@ export async function changeFixturePrice(
     });
     await tx.insert(fact).values(clonedFacts);
     const nextRev = occ.rev + 1;
+    await tx.update(simReceipt).set({ supersededAt: now }).where(and(eq(simReceipt.occasionId, occasionId), eq(simReceipt.rev, occ.rev)));
     await tx.update(occasion).set({ batchId, currentPlanId: null, lockedRoster: false, state: "STALE", rev: nextRev, updatedAt: now }).where(and(eq(occasion.id, occasionId), eq(occasion.rev, occ.rev)));
     return { batchId, rev: nextRev };
   });
