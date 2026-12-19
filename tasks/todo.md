@@ -98,11 +98,11 @@
 **PR Title:** `feat(planning): decouple solve candidates from explicit proposal creation`
 **Description:** Add `POST /evidence/batch`, keep `POST /solve` returning `<= 3` redacted candidate handles without auto-proposing, and add explicit `POST /proposals` + `GET /proposal/me`.
 **Acceptance criteria:**
-- [ ] `POST /evidence/batch` creates an immutable fixture batch; `POST /solve` returns opaque candidate handles (`<= 3`).
-- [ ] `POST /proposals` creates `plan` + `HMAC-SHA256` + encrypted per-member `assignment`; `GET /proposal/me` returns only actor's own meal breakdown (`null` if none).
+- [x] `POST /evidence/batch` creates an immutable fixture batch; `POST /solve` returns opaque candidate handles (`<= 3`).
+- [x] `POST /proposals` creates `plan` + `HMAC-SHA256` + encrypted per-member `assignment`; `GET /proposal/me` returns only actor's own meal breakdown (`null` if none).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/vertical.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 01.2
 **Files likely touched:** `src/app/api/v1/occasions/[id]/evidence/batch/route.ts`, `src/app/api/v1/occasions/[id]/solve/route.ts`, `src/app/api/v1/occasions/[id]/proposals/route.ts`, `src/app/api/v1/occasions/[id]/proposal/me/route.ts`, `src/domains/occasions/service.ts`, `tests/integration/vertical.test.ts`
 
@@ -110,11 +110,11 @@
 **PR Title:** `feat(consent): wire version-bound decision and refresh-safe simulated receipt routes`
 **Description:** Wire `POST /proposals/:planId/decision`, `POST /sim-receipt`, and `GET /receipt` matching `openapi.json` (`SIM-` prefix, idempotency, unanimity -> `READY_SIM`).
 **Acceptance criteria:**
-- [ ] `POST /proposals/:planId/decision` enforces `expectedRev` and updates `state` to `READY_SIM` only on 100% active acceptance.
-- [ ] `POST /sim-receipt` issues idempotent `SIM-...` receipt only when `READY_SIM`; `GET /receipt` returns safe receipt after refresh (`D05`).
+- [x] `POST /proposals/:planId/decision` enforces `expectedRev` and updates `state` to `READY_SIM` only on 100% active acceptance.
+- [x] `POST /sim-receipt` issues idempotent `SIM-...` receipt only when `READY_SIM`; `GET /receipt` returns safe receipt after refresh (`D05`).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/vertical.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 01.3
 **Files likely touched:** `src/app/api/v1/occasions/[id]/proposals/[planId]/decision/route.ts`, `src/app/api/v1/occasions/[id]/sim-receipt/route.ts`, `src/app/api/v1/occasions/[id]/receipt/route.ts`, `src/domains/occasions/service.ts`, `tests/integration/vertical.test.ts`
 
@@ -122,11 +122,11 @@
 **PR Title:** `feat(ui): wire zero-login vertical slice flow and 2-context Playwright smoke`
 **Description:** Wire minimal `/`, `/new`, fragment-clearing `/join`, and updated `/o/[id]` (without `confirmedInputCount`/`approvalCounts`), plus Playwright 2-context E2E smoke.
 **Acceptance criteria:**
-- [ ] `/` opens `/new` or `/join` with zero login wall; `/join` extracts `#token` fragment and erases it via `history.replaceState`.
+- [x] `/` opens `/new` or `/join` with zero login wall; `/join` extracts `#token` fragment and erases it via `history.replaceState`.
 - [ ] Playwright 2-context test completes create -> invite -> private input -> freeze -> solve -> propose -> accept -> `SIM-` receipt cleanly.
 **Verification:**
 - [ ] `pnpm test:e2e -- tests/e2e/vertical.spec.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 01.4
 **Files likely touched:** `src/app/{page,new,join}/page.tsx`, `src/app/o/[id]/page.tsx`, `tests/e2e/vertical.spec.ts`
 
