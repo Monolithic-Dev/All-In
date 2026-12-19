@@ -94,4 +94,72 @@ test.describe("six-context canonical fixture journey", () => {
       ]);
     }
   });
+
+  test("repairs a superseded plan across six independent contexts", async ({ browser }) => {
+    test.setTimeout(240_000);
+    const hostContext = await browser.newContext();
+    const hostPage = await hostContext.newPage();
+    const memberContexts: Array<{ context: BrowserContext; page: Page }> = [];
+
+    try {
+      await hostPage.goto("/new");
+      await hostPage.getByLabel(/outing name/i).fill("Six Context Repair Dinner");
+      await hostPage.getByLabel(/area/i).fill("Indiranagar, Bengaluru");
+      await hostPage.getByLabel(/group size/i).fill("6");
+      await hostPage.getByRole("button", { name: /create/i }).click();
+      await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
+
+      for (let index = 0; index < 5; index += 1) {
+        memberContexts.push(await joinMember(browser, await issueInvite(hostPage)));
+      }
+      const pages = [hostPage, ...memberContexts.map(({ page }) => page)];
+      for (const page of pages) {
+        await page.getByRole("button", { name: /save private constraints/i }).click();
+        await expect(page.getByText("Constraints saved")).toBeVisible();
+      }
+
+      await hostPage.getByRole("button", { name: /freeze roster/i }).click();
+      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
+      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await hostPage.getByRole("button", { name: /propose candidate/i }).click();
+      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      for (const page of pages) {
+        await page.reload();
+        await page.getByRole("button", { name: /accept plan/i }).click();
+      }
+      await hostPage.reload();
+      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      await hostPage.getByRole("button", { name: /issue simulated receipt/i }).click();
+      await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
+
+      const occasionUrl = hostPage.url();
+      const occasionId = occasionUrl.match(/\/o\/([0-9a-f-]+)$/)?.[1];
+      expect(occasionId).toBeTruthy();
+      await hostPage.goto(`/o/${occasionId}/evidence`);
+      await hostPage.getByRole("button", { name: /simulate price change/i }).click();
+      await expect(hostPage.getByText(/replacement fixture batch was created/i)).toBeVisible();
+      await hostPage.goto(`/o/${occasionId}`);
+      await expect(hostPage.getByText("STALE")).toBeVisible();
+      await hostPage.getByRole("button", { name: /start repair/i }).click();
+      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+
+      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
+      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await hostPage.getByRole("button", { name: /propose candidate/i }).click();
+      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      for (const page of pages) {
+        await page.reload();
+        await page.getByRole("button", { name: /accept plan/i }).click();
+      }
+      await hostPage.reload();
+      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      await hostPage.getByRole("button", { name: /issue simulated receipt/i }).click();
+      await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
+    } finally {
+      await Promise.allSettled([hostContext.close(), ...memberContexts.map(({ context }) => context.close())]);
+    }
+  });
 });
