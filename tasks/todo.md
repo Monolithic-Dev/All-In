@@ -143,10 +143,10 @@
 **PR Title:** `security(http): enforce strict Origin, per-session X-CSRF-Token, body caps, and 429 Retry-After`
 **Description:** Tighten `Origin` verification (deny missing `Origin` on writes), add per-session `X-CSRF-Token` validation across all authenticated mutations, enforce `64 KiB`/`8 KiB` body caps (`413`), `Retry-After` on `429`, and reject bootstrap over unrelated active sessions (`T05`, `T19`, `T49`).
 **Acceptance criteria:**
-- [ ] Missing or foreign `Origin`, or missing/invalid `X-CSRF-Token`, returns `403` with zero state changes.
-- [ ] Oversized JSON returns `413`; rate-limited requests return `429` with `Retry-After`; active unrelated session blocks new bootstrap (`409`, `T49`).
+- [x] Missing or foreign `Origin`, or missing/invalid `X-CSRF-Token`, returns `403` with zero state changes.
+- [x] Oversized JSON returns `413`; rate-limited requests return `429` with `Retry-After`; active unrelated session blocks new bootstrap (`409`, `T49`).
 **Verification:**
-- [ ] `pnpm test -- tests/unit/securityHeaders.test.ts`
+- [x] `pnpm test -- tests/unit/securityHeaders.test.ts`
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
 **Dependencies:** Checkpoint 1
 **Files likely touched:** `src/server/http/{auth,validation}.ts`, `src/server/security/{csrf,rateLimit}.ts`, `tests/unit/securityHeaders.test.ts`, `tests/integration/privacy.test.ts`
