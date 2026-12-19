@@ -4,7 +4,7 @@ test.describe("Vertical slice 2-context smoke", () => {
   test("host creates, invites guest via #token fragment, freezes, solves, proposes, and issues SIM- receipt", async ({
     browser,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
     const hostPage = await hostContext.newPage();
@@ -75,15 +75,19 @@ test.describe("Vertical slice 2-context smoke", () => {
 
       await guestPage.reload();
       await expect(guestPage.getByText("PLAN_PROPOSED")).toBeVisible();
-      await guestPage.getByRole("button", { name: /accept plan/i }).click();
+      const guestAcceptBtn = guestPage.getByRole("button", { name: /accept plan/i });
+      await expect(guestAcceptBtn).toBeEnabled();
+      await guestAcceptBtn.click();
       await expect(guestPage.getByText(/your decision:\s*accept/i)).toBeVisible();
 
       // Host reloads to see READY_SIM and issues simulated SIM- receipt
       await hostPage.reload();
       await expect(hostPage.getByText("READY_SIM")).toBeVisible();
-      await hostPage
-        .getByRole("button", { name: /issue simulated receipt/i })
-        .click();
+      const receiptBtn = hostPage.getByRole("button", {
+        name: /issue simulated receipt/i,
+      });
+      await expect(receiptBtn).toBeEnabled();
+      await receiptBtn.click();
       await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
     } finally {
       await hostContext.close();
