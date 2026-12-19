@@ -569,12 +569,12 @@ export default function OccasionPage() {
 
           {(shared?.state === "PLAN_PROPOSED" ||
             shared?.state === "READY_SIM") && (
-            <div className="flex flex-wrap gap-3">
+            <div className="relative z-10 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => handleConsent("ACCEPT")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-emerald-400 disabled:opacity-50"
+                className="relative z-10 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-emerald-400 disabled:opacity-50"
               >
                 Accept Plan (Rev {shared.rev})
               </button>
@@ -582,7 +582,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={() => handleConsent("DECLINE")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 disabled:opacity-50"
+                className="relative z-10 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 disabled:opacity-50"
               >
                 Decline
               </button>
@@ -591,7 +591,7 @@ export default function OccasionPage() {
                   type="button"
                   onClick={handleReceipt}
                   disabled={busy || !me?.csrf || !ownProposal}
-                  className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+                  className="relative z-10 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
                 >
                   Issue Simulated Receipt
                 </button>
