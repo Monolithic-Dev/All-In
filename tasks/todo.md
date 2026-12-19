@@ -155,10 +155,10 @@
 **PR Title:** `security(domain): add SELECT FOR UPDATE locks, HOST RBAC, and versioned AAD`
 **Description:** Serialize mutations under `occasion` row lock, enforce `HOST` role on host-only endpoints (`403`), return `404` for cross-occasion access, and include `domainType` + `inputVersion` in AES-256-GCM AAD (`T04`, `T07`, `T08`, `T11`, `T12`).
 **Acceptance criteria:**
-- [ ] Concurrent invite redemptions (`T04`) and roster joins (`T11`) serialize cleanly (`active <= targetSize`).
-- [ ] Non-host callers on host endpoints get `403`; unrelated occasions get `404`; AAD/tag tampering fails decryption (`T12`).
+- [x] Concurrent invite redemptions (`T04`) and roster joins (`T11`) serialize cleanly (`active <= targetSize`).
+- [x] Non-host callers on host endpoints get `403`; unrelated occasions get `404`; AAD/tag tampering fails decryption (`T12`).
 **Verification:**
-- [ ] `pnpm test -- tests/unit/crypto.test.ts`
+- [x] `pnpm test -- tests/unit/crypto.test.ts`
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
 **Dependencies:** PR 02.1
 **Files likely touched:** `src/domains/occasions/service.ts`, `src/server/security/crypto.ts`, `tests/unit/crypto.test.ts`, `tests/integration/privacy.test.ts`
