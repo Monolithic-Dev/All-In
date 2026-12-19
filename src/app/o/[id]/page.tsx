@@ -424,16 +424,16 @@ export default function OccasionPage() {
             <button
               type="button"
               onClick={handleRegisterEvidence}
-              disabled={busy}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700"
+              disabled={busy || !me?.csrf}
+              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
             >
               Register Fixture Evidence
             </button>
             <button
               type="button"
               onClick={handleSolve}
-              disabled={busy}
-              className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400"
+              disabled={busy || !me?.csrf || !batchId}
+              className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
             >
               Run Deterministic Solver
             </button>
@@ -573,16 +573,16 @@ export default function OccasionPage() {
               <button
                 type="button"
                 onClick={() => handleConsent("ACCEPT")}
-                disabled={busy}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-emerald-400"
+                disabled={busy || !me?.csrf || !ownProposal}
+                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-emerald-400 disabled:opacity-50"
               >
                 Accept Plan (Rev {shared.rev})
               </button>
               <button
                 type="button"
                 onClick={() => handleConsent("DECLINE")}
-                disabled={busy}
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20"
+                disabled={busy || !me?.csrf || !ownProposal}
+                className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 disabled:opacity-50"
               >
                 Decline
               </button>
@@ -590,8 +590,8 @@ export default function OccasionPage() {
                 <button
                   type="button"
                   onClick={handleReceipt}
-                  disabled={busy}
-                  className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400"
+                  disabled={busy || !me?.csrf || !ownProposal}
+                  className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
                 >
                   Issue Simulated Receipt
                 </button>
