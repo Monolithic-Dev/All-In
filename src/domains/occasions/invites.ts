@@ -5,7 +5,17 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/server/db";
-import { invite, member, occasion, privateInput, session } from "@/server/db/schema";
+import {
+  approval,
+  assignment,
+  invite,
+  member,
+  occasion,
+  plan,
+  privateInput,
+  session,
+  simReceipt,
+} from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
 import { deriveCsrfToken, generateToken, sha256 } from "@/server/security/crypto";
 
@@ -167,9 +177,27 @@ export async function redeemInvite(input: RedeemInviteInput) {
  * Withdraws a non-host participant, revoking their sessions and erasing their private input.
  * Marks the occasion STALE so any previously proposed plan must be re-solved.
  */
-export async function withdrawMember(occasionId: string, memberId: string) {
+export async function withdrawMember(
+  occasionId: string,
+  memberId: string,
+  expectedRev?: number,
+) {
   const db = getDb();
   return db.transaction(async (tx) => {
+    const [occ] = await tx
+      .select()
+      .from(occasion)
+      .where(eq(occasion.id, occasionId))
+      .limit(1)
+      .for("update");
+
+    if (!occ) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (expectedRev !== undefined && occ.rev !== expectedRev) {
+      throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+    }
+
     const [m] = await tx
       .select()
       .from(member)
@@ -177,13 +205,13 @@ export async function withdrawMember(occasionId: string, memberId: string) {
       .limit(1);
 
     if (!m) {
-      throw new AppError(404, "MEMBER_NOT_FOUND", "Member not found.");
+      throw new AppError(404, "NOT_FOUND", "Member not found.");
     }
     if (m.role === "HOST") {
       throw new AppError(
         409,
-        "HOST_CANNOT_WITHDRAW",
-        "Host cannot withdraw; purge the occasion instead.",
+        "CONFLICT",
+        "Host cannot withdraw; close or purge the occasion instead.",
       );
     }
 
@@ -203,8 +231,31 @@ export async function withdrawMember(occasionId: string, memberId: string) {
       .where(eq(privateInput.memberId, memberId));
 
     await tx
+      .delete(assignment)
+      .where(eq(assignment.memberId, memberId));
+
+    await tx
+      .delete(approval)
+      .where(eq(approval.memberId, memberId));
+
+    await tx
+      .update(plan)
+      .set({ state: "SUPERSEDED" })
+      .where(and(eq(plan.occasionId, occasionId), eq(plan.state, "ACTIVE")));
+
+    await tx
+      .update(simReceipt)
+      .set({ supersededAt: now })
+      .where(and(eq(simReceipt.occasionId, occasionId), isNull(simReceipt.supersededAt)));
+
+    await tx
       .update(occasion)
-      .set({ state: "STALE", updatedAt: now })
+      .set({
+        state: "STALE",
+        currentPlanId: null,
+        rev: occ.rev + 1,
+        updatedAt: now,
+      })
       .where(eq(occasion.id, occasionId));
 
     return { withdrawn: true };
