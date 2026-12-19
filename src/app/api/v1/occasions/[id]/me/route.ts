@@ -4,16 +4,22 @@
  * SaveInput validation on `/api/v1/occasions/:id/me`.
  */
 import { z } from "zod";
-import { getMeView, upsertMyConstraints } from "@/domains/occasions/service";
+import {
+  getMeView,
+  upsertMyConstraints,
+  withdrawMember,
+} from "@/domains/occasions/service";
 import {
   assertCsrf,
   assertSameOrigin,
   requireActor,
+  SESSION_COOKIE_NAME,
 } from "@/server/http/auth";
 import {
   AppError,
   errorResponse,
   getRequestId,
+  noContentResponse,
   okResponse,
 } from "@/server/http/response";
 import { parseJsonBody } from "@/server/http/validation";
@@ -157,6 +163,36 @@ export async function PUT(
     const body = await parseJsonBody(request, saveInputSchema);
     const result = await upsertMyConstraints(id, actor.memberId, body);
     return okResponse(result, 200, requestId);
+  } catch (err) {
+    return errorResponse(err, requestId);
+  }
+}
+
+const leaveSchema = z
+  .object({
+    expectedRev: z.number().int().min(1).max(9_007_199_254_740_991),
+  })
+  .strict();
+
+/**
+ * Withdraws the authenticated non-host member, removes private rows, clears cookie, and returns 204.
+ * Enforces Same-Origin, X-CSRF-Token, and expectedRev matching.
+ */
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const requestId = getRequestId(request);
+  try {
+    assertSameOrigin(request);
+    const id = await parseOccasionId(context.params);
+    const actor = await requireActor(id, request);
+    assertCsrf(request, actor.csrf);
+    const body = await parseJsonBody(request, leaveSchema);
+    await withdrawMember(id, actor.memberId, body.expectedRev);
+    const response = noContentResponse(requestId);
+    response.cookies.delete(SESSION_COOKIE_NAME);
+    return response;
   } catch (err) {
     return errorResponse(err, requestId);
   }

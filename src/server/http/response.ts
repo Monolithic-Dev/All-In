@@ -92,6 +92,19 @@ export function okResponse<T>(
 }
 
 /**
+ * Builds an empty HTTP 204 No Content response with standard no-store and referrer headers.
+ * Used by leave, close, and session logout endpoints matching OpenAPI 3.1.
+ */
+export function noContentResponse(
+  requestId: string = randomUUID(),
+): NextResponse {
+  return new NextResponse(null, {
+    status: 204,
+    headers: buildResponseHeaders(requestId),
+  });
+}
+
+/**
  * Converts known AppError instances or unexpected errors into safe JSON envelopes.
  * Emits { error: { code, message }, requestId } matching OpenAPI 3.1 while
  * hiding internal details on unexpected 500 failures.
