@@ -5,7 +5,11 @@
  */
 import { z } from "zod";
 import { redeemInvite } from "@/domains/occasions/service";
-import { assertSameOrigin, SESSION_COOKIE_NAME } from "@/server/http/auth";
+import {
+  assertNoActiveSession,
+  assertSameOrigin,
+  SESSION_COOKIE_NAME,
+} from "@/server/http/auth";
 import {
   errorResponse,
   getRequestId,
@@ -30,6 +34,7 @@ export async function POST(request: Request) {
   const requestId = getRequestId(request);
   try {
     assertSameOrigin(request);
+    await assertNoActiveSession(request);
     const body = await parseJsonBody(request, redeemSchema, REDEEM_MAX_BYTES);
     const result = await redeemInvite(body);
 
