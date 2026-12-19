@@ -471,6 +471,11 @@ export default function OccasionPage() {
               <code className="select-all text-amber-300">{inviteToken}</code>
             </div>
           )}
+          {batchId && (
+            <p className="mt-2 text-xs text-emerald-300">
+              Evidence batch ready
+            </p>
+          )}
         </section>
       )}
 
@@ -528,11 +533,14 @@ export default function OccasionPage() {
           </label>
           <button
             type="submit"
-            disabled={busy}
-            className="rounded-lg bg-stone-100 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-white"
+            disabled={busy || !me?.csrf}
+            className="rounded-lg bg-stone-100 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-white disabled:opacity-50"
           >
             Save Private Constraints
           </button>
+          {me?.input && (
+            <p className="text-xs text-emerald-400">Constraints saved</p>
+          )}
         </form>
 
         <div className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6">
