@@ -135,19 +135,19 @@ export default function IntegrationsPage() {
             e.preventDefault();
             void Promise.all([fetchMcp(area), searchRestaurants(area)]);
           }}
-          className="mb-6 flex gap-3"
+          className="mb-6 flex flex-col gap-3 sm:flex-row"
         >
           <input
             type="text"
             value={area}
             onChange={(e) => setArea(e.target.value)}
             placeholder="Area (e.g. Indiranagar, Koramangala)"
-            className="flex-1 rounded-xl border border-white/10 bg-zinc-950 px-4 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-zinc-950 px-4 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400"
+            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 sm:w-auto"
           >
             <Search className="h-4 w-4" />
             <span>{loading ? "Querying..." : "Query MCP"}</span>
