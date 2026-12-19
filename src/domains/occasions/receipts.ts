@@ -9,6 +9,7 @@ import { getDb } from "@/server/db";
 import { idempotency, occasion, plan, simReceipt } from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
 import { sha256 } from "@/server/security/crypto";
+import { assertOccasionActive } from "./lifecycle";
 
 /**
  * Formats a stored simulated receipt row and its shared plan summary into OpenAPI Receipt DTO.
@@ -152,6 +153,17 @@ export async function issueSimulatedReceipt(
  */
 export async function getSimulatedReceipt(occasionId: string) {
   const db = getDb();
+  const [occ] = await db
+    .select()
+    .from(occasion)
+    .where(eq(occasion.id, occasionId))
+    .limit(1);
+
+  if (!occ) {
+    throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+  }
+  assertOccasionActive(occ.expiresAt);
+
   const active = await db
     .select()
     .from(simReceipt)

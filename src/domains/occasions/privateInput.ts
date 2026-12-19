@@ -19,6 +19,7 @@ import {
 import { AppError } from "@/server/http/response";
 import { decryptJson, encryptJson } from "@/server/security/crypto";
 import { parseOffsetInstant } from "@/shared/time";
+import { assertOccasionActive } from "./lifecycle";
 import {
   buildAad,
   type PrivateConstraintPayload,
@@ -75,6 +76,7 @@ export async function getMeView(
   if (!occ) {
     throw new AppError(404, "NOT_FOUND", "Occasion not found.");
   }
+  assertOccasionActive(occ.expiresAt);
 
   const [m] = await db
     .select({ role: member.role })
@@ -301,6 +303,7 @@ export async function getOwnProposalView(occasionId: string, memberId: string) {
   if (!occ) {
     throw new AppError(404, "NOT_FOUND", "Occasion not found.");
   }
+  assertOccasionActive(occ.expiresAt);
   if (!occ.currentPlanId) {
     return null;
   }
