@@ -1,5 +1,5 @@
 import { issueInvite } from "@/domains/occasions/service";
-import { assertSameOrigin, requireActor } from "@/server/http/auth";
+import { assertSameOrigin, requireActor, requireHost } from "@/server/http/auth";
 import {
   errorResponse,
   getRequestId,
@@ -15,6 +15,7 @@ export async function POST(
     assertSameOrigin(request);
     const { id } = await context.params;
     const actor = await requireActor(id, request);
+    requireHost(actor);
     const result = await issueInvite(id, actor.memberId);
     return jsonResponse(result, 201, requestId);
   } catch (err) {

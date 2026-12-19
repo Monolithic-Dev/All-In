@@ -9,6 +9,7 @@ import {
   assertCsrf,
   assertSameOrigin,
   requireActor,
+  requireHost,
 } from "@/server/http/auth";
 import {
   AppError,
@@ -44,6 +45,7 @@ export async function POST(
     }
     const id = parsedId.data;
     const actor = await requireActor(id, request);
+    requireHost(actor);
     assertCsrf(request, actor.csrf);
     const body = await parseJsonBody(request, revisionSchema);
     const shared = await freezeRoster(id, actor.memberId, body.expectedRev);
