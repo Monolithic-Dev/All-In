@@ -72,13 +72,17 @@ test.describe("Vertical slice 2-context smoke", () => {
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
 
       // Both accept the active proposal revision
-      await hostPage.getByRole("button", { name: /accept plan/i }).click();
+      const hostAcceptBtn = hostPage.getByRole("button", { name: /accept plan/i });
+      await expect(hostAcceptBtn).toBeEnabled();
+      await hostAcceptBtn.scrollIntoViewIfNeeded();
+      await hostAcceptBtn.click();
       await expect(hostPage.getByText(/your decision:\s*accept/i)).toBeVisible();
 
       await guestPage.reload();
       await expect(guestPage.getByText("PLAN_PROPOSED")).toBeVisible();
       const guestAcceptBtn = guestPage.getByRole("button", { name: /accept plan/i });
       await expect(guestAcceptBtn).toBeEnabled();
+      await guestAcceptBtn.scrollIntoViewIfNeeded();
       await guestAcceptBtn.click();
       await expect(guestPage.getByText(/your decision:\s*accept/i)).toBeVisible();
 
@@ -89,6 +93,7 @@ test.describe("Vertical slice 2-context smoke", () => {
         name: /issue simulated receipt/i,
       });
       await expect(receiptBtn).toBeEnabled();
+      await receiptBtn.scrollIntoViewIfNeeded();
       await receiptBtn.click();
       await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
     } finally {
