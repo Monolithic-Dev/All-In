@@ -9,6 +9,7 @@ import {
   type EvidenceFactInput,
   type MemberConstraintInput,
 } from "@/domains/planning/solver";
+import { evaluateSolveQuota } from "@/domains/planning/quota";
 import { getDb } from "@/server/db";
 import {
   approval,
@@ -359,21 +360,50 @@ export async function solveCandidates(
 
     const snapshotFingerprint = sha256(`${occasionId}:${batchId}:${occ.rev}`);
     const priorRuns = await tx
-      .select({ id: solveRun.id, createdAt: solveRun.createdAt, fingerprint: solveRun.fingerprint })
+      .select({
+        id: solveRun.id,
+        createdAt: solveRun.createdAt,
+        fingerprint: solveRun.fingerprint,
+        status: solveRun.status,
+        summaryJson: solveRun.summaryJson,
+      })
       .from(solveRun)
       .where(eq(solveRun.occasionId, occasionId))
       .orderBy(desc(solveRun.createdAt));
 
-    const latestRun = priorRuns[0];
-    if (
-      latestRun &&
-      latestRun.fingerprint.equals(snapshotFingerprint) &&
-      now.getTime() - latestRun.createdAt.getTime() < 60_000
-    ) {
-      throw new AppError(429, "RATE_LIMITED", "Please wait 60 seconds before running the solver again.");
+    const quotaDecision = evaluateSolveQuota(
+      priorRuns.map((r) => ({
+        runId: r.id,
+        fingerprint: r.fingerprint.toString("hex"),
+        status: r.status as "PENDING" | "SETTLED" | "FAILED",
+        createdAtMs: r.createdAt.getTime(),
+      })),
+      snapshotFingerprint.toString("hex"),
+      now.getTime(),
+    );
+
+    if (quotaDecision.action === "REPLAY") {
+      const replayed = priorRuns.find((r) => r.id === quotaDecision.runId);
+      const summary = replayed?.summaryJson as { candidates?: SolveCandidateDto[] } | null;
+      return {
+        state: occ.state,
+        rev: occ.rev,
+        candidates: (summary?.candidates ?? []).slice(0, 3),
+      };
     }
-    if (priorRuns.length >= 3) {
-      throw new AppError(429, "RATE_LIMITED", "This occasion has reached its solver snapshot limit.");
+    if (quotaDecision.action === "COOLDOWN") {
+      throw new AppError(
+        429,
+        "RATE_LIMITED",
+        `Please wait ${quotaDecision.retryAfterSec} seconds before running the solver again.`,
+      );
+    }
+    if (quotaDecision.action === "QUOTA_EXCEEDED") {
+      throw new AppError(
+        429,
+        "RATE_LIMITED",
+        "This occasion has reached its solver snapshot limit.",
+      );
     }
 
     const activeMembers = await tx
