@@ -261,7 +261,8 @@ export async function freezeRoster(
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "NOT_FOUND", "Occasion not found.");
