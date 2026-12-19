@@ -191,8 +191,8 @@
 **PR Title:** `test(privacy): add sentinel budget leak scan and multi-context attack E2E`
 **Description:** Add Playwright & integration tests (`T06`, `T09`, `T10`, `T33`, `T49`) verifying `#token` fragment erasure, zero `localStorage` leaks, zero canary budget exposure in host DOM/HTTP/logs, and post-logout back-button safety.
 **Acceptance criteria:**
-- [ ] Canary private values never appear in shared HTTP responses, host DOM, `localStorage`/`sessionStorage`, or server logs.
-- [ ] Fragment invite tokens are cleared immediately and never sent in `Referer` headers.
+- [x] Canary private values never appear in shared HTTP responses, host DOM, `localStorage`/`sessionStorage`, or server logs.
+- [x] Fragment invite tokens are cleared immediately and never sent in `Referer` headers.
 **Verification:**
 - [ ] `pnpm test:integration && pnpm test:e2e -- tests/e2e/privacy.spec.ts`
 **Dependencies:** PR 02.4
