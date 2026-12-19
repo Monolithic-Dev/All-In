@@ -249,6 +249,28 @@ export default function OccasionPage() {
     }
   }
 
+  async function handleRepair() {
+    if (!shared) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/occasions/${occasionId}/repair`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(me?.csrf ? { "X-CSRF-Token": me.csrf } : {}) },
+        body: JSON.stringify({ expectedRev: shared.rev }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setError(payload.error?.message ?? "Could not start repair.");
+        return;
+      }
+      setBatchId(null);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSolve() {
     if (!shared || !batchId) {
       setError("Register an evidence batch before solving.");
@@ -429,6 +451,16 @@ export default function OccasionPage() {
             >
               Register Fixture Evidence
             </button>
+            {shared.state === "STALE" && me?.role === "HOST" && (
+              <button
+                type="button"
+                onClick={handleRepair}
+                disabled={busy || !me?.csrf}
+                className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/20 dark:text-red-200 disabled:opacity-50"
+              >
+                Start Repair
+              </button>
+            )}
             <button
               type="button"
               onClick={handleSolve}
