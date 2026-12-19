@@ -14,11 +14,18 @@ import { randomUUID } from "node:crypto";
 export class AppError extends Error {
   public readonly status: number;
   public readonly code: string;
+  public readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    options?: { retryAfterSeconds?: number },
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
     this.name = "AppError";
   }
 }
@@ -94,7 +101,7 @@ export function errorResponse(
   requestId: string = randomUUID(),
 ): NextResponse<{ error: { code: string; message: string }; requestId: string }> {
   if (error instanceof AppError) {
-    return jsonResponse(
+    const res = jsonResponse(
       {
         error: {
           code: error.code,
@@ -105,6 +112,13 @@ export function errorResponse(
       error.status,
       requestId,
     );
+    if (error.retryAfterSeconds !== undefined) {
+      res.headers.set(
+        "Retry-After",
+        String(Math.max(1, Math.ceil(error.retryAfterSeconds))),
+      );
+    }
+    return res;
   }
 
   return jsonResponse(
