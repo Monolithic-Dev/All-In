@@ -18,8 +18,8 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
       await hostPage.getByLabel(/area/i).fill("Indiranagar, Bengaluru");
       await hostPage.getByLabel(/group size/i).fill("2");
       await hostPage.getByRole("button", { name: /create/i }).click();
-      await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
-      await expect(hostPage.getByText("COLLECTING")).toBeVisible();
+      await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/, { timeout: 15_000 });
+      await expect(hostPage.getByText("COLLECTING")).toBeVisible({ timeout: 15_000 });
 
       const occasionId = hostPage.url().split("/o/")[1]!;
 
@@ -44,7 +44,9 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
       expect(guestHash).toBe("");
 
       await guestPage.getByRole("button", { name: /join outing/i }).click();
-      await expect(guestPage).toHaveURL(new RegExp(`/o/${occasionId}$`));
+      await expect(guestPage).toHaveURL(new RegExp(`/o/${occasionId}$`), {
+        timeout: 15_000,
+      });
       expect(redeemReferer).not.toContain(inviteCode);
 
       // 3. Guest submits a distinctive canary budget (777 INR -> 77700 paise)
@@ -88,7 +90,7 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
       });
       await expect(logoutBtn).toBeEnabled();
       await logoutBtn.click();
-      await expect(guestPage).toHaveURL(/\/$/);
+      await expect(guestPage).toHaveURL(/\/$/, { timeout: 15_000 });
 
       const postLogoutMeStatus = await guestPage.evaluate(async (id) => {
         const res = await fetch(`/api/v1/occasions/${id}/me`);

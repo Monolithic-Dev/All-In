@@ -351,6 +351,7 @@ export default function OccasionPage() {
         setError(data.error?.message ?? "Consent failed.");
         return;
       }
+      setOwnProposal((prev) => (prev ? { ...prev, decision } : prev));
       await refresh();
     } finally {
       setBusy(false);
