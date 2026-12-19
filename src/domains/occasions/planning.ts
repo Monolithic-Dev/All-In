@@ -47,7 +47,8 @@ export async function runSolve(occasionId: string) {
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "OCCASION_NOT_FOUND", "Occasion not found.");
@@ -104,7 +105,7 @@ export async function runSolve(occasionId: string) {
           authTag: pi.authTag,
           keyId: pi.keyId,
         },
-        buildAad(occasionId, pi.memberId),
+        buildAad(occasionId, pi.memberId, "private_input", pi.inputVersion),
       );
       return toSolverConstraintInput(pi.memberId, dec);
     });
@@ -177,7 +178,10 @@ export async function runSolve(occasionId: string) {
     });
 
     for (const asg of outcome.assignments) {
-      const blob = encryptJson(asg, buildAad(occasionId, asg.memberId));
+      const blob = encryptJson(
+        asg,
+        buildAad(occasionId, asg.memberId, "assignment", nextRev),
+      );
       await tx.insert(assignment).values({
         occasionId,
         planId,
@@ -227,7 +231,8 @@ export async function submitConsent(
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ || !occ.currentPlanId) {
       throw new AppError(404, "PLAN_NOT_FOUND", "No active plan to approve.");
@@ -336,7 +341,8 @@ export async function solveCandidates(
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "NOT_FOUND", "Occasion not found.");
@@ -392,7 +398,7 @@ export async function solveCandidates(
           authTag: pi.authTag,
           keyId: pi.keyId,
         },
-        buildAad(occasionId, pi.memberId),
+        buildAad(occasionId, pi.memberId, "private_input", pi.inputVersion),
       );
       return toSolverConstraintInput(pi.memberId, dec);
     });
@@ -471,7 +477,8 @@ export async function proposeCandidate(
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "NOT_FOUND", "Occasion not found.");
@@ -529,7 +536,7 @@ export async function proposeCandidate(
           authTag: pi.authTag,
           keyId: pi.keyId,
         },
-        buildAad(occasionId, pi.memberId),
+        buildAad(occasionId, pi.memberId, "private_input", pi.inputVersion),
       );
       return toSolverConstraintInput(pi.memberId, dec);
     });
@@ -577,7 +584,10 @@ export async function proposeCandidate(
     });
 
     for (const asg of outcome.assignments) {
-      const blob = encryptJson(asg, buildAad(occasionId, asg.memberId));
+      const blob = encryptJson(
+        asg,
+        buildAad(occasionId, asg.memberId, "assignment", nextRev),
+      );
       await tx.insert(assignment).values({
         occasionId,
         planId,

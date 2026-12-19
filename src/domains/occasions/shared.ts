@@ -55,12 +55,19 @@ export interface PrivateConstraintPayload {
   adultConsentConfirmed: boolean;
 }
 
+export type AadDomainType = "private_input" | "assignment";
+
 /**
- * Builds the canonical AES-256-GCM Additional Authenticated Data string for a member record.
- * Binds encrypted constraints and assignments to their owning occasionId and memberId.
+ * Builds the canonical AES-256-GCM Additional Authenticated Data string for an encrypted row.
+ * Binds encrypted payloads to occasionId, memberId, domainType, and monotonic version (T12).
  */
-export function buildAad(occasionId: string, memberId: string): string {
-  return `${occasionId}:${memberId}`;
+export function buildAad(
+  occasionId: string,
+  memberId: string,
+  domainType: AadDomainType = "private_input",
+  version = 1,
+): string {
+  return `${occasionId}:${memberId}:${domainType}:${version}`;
 }
 
 /**

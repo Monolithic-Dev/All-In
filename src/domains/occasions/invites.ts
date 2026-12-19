@@ -93,7 +93,8 @@ export async function redeemInvite(input: RedeemInviteInput) {
           gt(invite.expiresAt, now),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!inv) {
       throw new AppError(400, "INVALID_INPUT", "Invite is invalid or expired.");
@@ -103,7 +104,8 @@ export async function redeemInvite(input: RedeemInviteInput) {
       .select()
       .from(occasion)
       .where(eq(occasion.id, inv.occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "NOT_FOUND", "Occasion not found.");

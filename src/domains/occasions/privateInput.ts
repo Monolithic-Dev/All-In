@@ -105,7 +105,7 @@ export async function getMeView(
           authTag: pi.authTag,
           keyId: pi.keyId,
         },
-        buildAad(occasionId, memberId),
+        buildAad(occasionId, memberId, "private_input", pi.inputVersion),
       )
     : null;
 
@@ -113,6 +113,12 @@ export async function getMeView(
   let myDecision: "ACCEPT" | "DECLINE" | null = null;
 
   if (occ.currentPlanId) {
+    const [activePlan] = await db
+      .select({ rev: plan.rev })
+      .from(plan)
+      .where(eq(plan.id, occ.currentPlanId))
+      .limit(1);
+
     const [asg] = await db
       .select()
       .from(assignment)
@@ -124,7 +130,7 @@ export async function getMeView(
       )
       .limit(1);
 
-    if (asg) {
+    if (asg && activePlan) {
       myAssignment = decryptJson<MemberAssignmentResult>(
         {
           encryptedPayload: asg.encryptedPayload,
@@ -132,7 +138,7 @@ export async function getMeView(
           authTag: asg.authTag,
           keyId: asg.keyId,
         },
-        buildAad(occasionId, memberId),
+        buildAad(occasionId, memberId, "assignment", activePlan.rev),
       );
     }
 
@@ -214,7 +220,6 @@ export async function upsertMyConstraints(
   };
 
   const db = getDb();
-  const blob = encryptJson(inputDto, buildAad(occasionId, memberId));
   const now = new Date();
 
   const rev = await db.transaction(async (tx) => {
@@ -222,7 +227,8 @@ export async function upsertMyConstraints(
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "NOT_FOUND", "Occasion not found.");
@@ -243,6 +249,12 @@ export async function upsertMyConstraints(
       .where(eq(privateInput.memberId, memberId))
       .limit(1);
 
+    const nextInputVersion = existing ? existing.inputVersion + 1 : 1;
+    const blob = encryptJson(
+      inputDto,
+      buildAad(occasionId, memberId, "private_input", nextInputVersion),
+    );
+
     if (existing) {
       await tx
         .update(privateInput)
@@ -251,7 +263,7 @@ export async function upsertMyConstraints(
           iv: blob.iv,
           authTag: blob.authTag,
           keyId: blob.keyId,
-          inputVersion: existing.inputVersion + 1,
+          inputVersion: nextInputVersion,
           confirmedAt: now,
         })
         .where(eq(privateInput.memberId, memberId));
@@ -263,7 +275,7 @@ export async function upsertMyConstraints(
         iv: blob.iv,
         authTag: blob.authTag,
         keyId: blob.keyId,
-        inputVersion: 1,
+        inputVersion: nextInputVersion,
         confirmedAt: now,
       });
     }
@@ -325,7 +337,7 @@ export async function getOwnProposalView(occasionId: string, memberId: string) {
       authTag: asg.authTag,
       keyId: asg.keyId,
     },
-    buildAad(occasionId, memberId),
+    buildAad(occasionId, memberId, "assignment", activePlan.rev),
   );
 
   const [pi] = await db
@@ -348,7 +360,7 @@ export async function getOwnProposalView(occasionId: string, memberId: string) {
             authTag: pi.authTag,
             keyId: pi.keyId,
           },
-          buildAad(occasionId, memberId),
+          buildAad(occasionId, memberId, "private_input", pi.inputVersion),
         ),
       )
     : null;
