@@ -167,11 +167,11 @@
 **PR Title:** `feat(lifecycle): add invite revoke, patch, reopen, withdraw, close, and session logout`
 **Description:** Implement `DELETE /occasions/:id/invites/:inviteId`, `PATCH /occasions/:id`, `POST /occasions/:id/reopen`, `DELETE /occasions/:id/me`, `POST /occasions/:id/close`, and `DELETE /session` with frozen-edit reset (`D09`, `T31`).
 **Acceptance criteria:**
-- [ ] Material edits while frozen reset state to `COLLECTING`, supersede active plan/receipt, and bump `rev` (`D09`).
-- [ ] `DELETE /me` removes private input/assignments/approvals and revokes cookie; `DELETE /session` logs out cleanly (`T31`).
+- [x] Material edits while frozen reset state to `COLLECTING`, supersede active plan/receipt, and bump `rev` (`D09`).
+- [x] `DELETE /me` removes private input/assignments/approvals and revokes cookie; `DELETE /session` logs out cleanly (`T31`).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 02.2
 **Files likely touched:** `src/app/api/v1/occasions/[id]/invites/[inviteId]/route.ts`, `src/app/api/v1/occasions/[id]/{reopen,close}/route.ts`, `src/app/api/v1/occasions/[id]/me/route.ts`, `src/app/api/v1/session/route.ts`, `src/domains/occasions/service.ts`, `tests/integration/privacy.test.ts`
 
@@ -179,11 +179,11 @@
 **PR Title:** `security(lifecycle): enforce synchronous 410 expiry, purge CLI, and /privacy + /closed UI`
 **Description:** Enforce synchronous `410 EXPIRED` on stale requests, add `scripts/purge-expired.ts` (15-min cleanup under lock, `T32`), and create `/o/[id]/privacy` (`U14`) + `/o/[id]/closed` (`U13`).
 **Acceptance criteria:**
-- [ ] Expired occasions return `410` synchronously before purge runs; `scripts/purge-expired.ts` purges expired occasions idempotently (`T32`).
-- [ ] `/o/[id]/privacy` clearly explains private fields, small-group inference caveat, expiry, and withdraw/close controls (`U14`).
+- [x] Expired occasions return `410` synchronously before purge runs; `scripts/purge-expired.ts` purges expired occasions idempotently (`T32`).
+- [x] `/o/[id]/privacy` clearly explains private fields, small-group inference caveat, expiry, and withdraw/close controls (`U14`).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 02.3
 **Files likely touched:** `scripts/purge-expired.ts`, `src/app/o/[id]/{privacy,closed}/page.tsx`, `src/domains/occasions/service.ts`, `tests/integration/privacy.test.ts`
 
