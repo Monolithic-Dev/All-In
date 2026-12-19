@@ -138,12 +138,38 @@ export function assertCsrf(request: Request, expectedCsrf: string): void {
 }
 
 /**
+ * Verifies that the authenticated actor holds the HOST role or throws 403 ACCESS_DENIED.
+ * Used on host-only routes before executing domain mutations.
+ */
+export function requireHost(actor: ActorContext): void {
+  if (actor.role !== "HOST") {
+    throw new AppError(
+      403,
+      "ACCESS_DENIED",
+      "Only the host can perform this action.",
+    );
+  }
+}
+
+/**
+ * Ensures an authenticated session belongs to the requested occasion or throws 404 NOT_FOUND.
+ * Prevents cross-occasion probing from leaking existence via 401/403 status differences.
+ */
+export function assertActorInOccasion(
+  actorOccasionId: string,
+  requestedOccasionId: string,
+): void {
+  if (actorOccasionId !== requestedOccasionId) {
+    throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+  }
+}
+
+/**
  * Resolves and validates the active occasion session cookie and active member record.
- * Returns the actor's occasion/member identity, role, and derived session CSRF token.
+ * Returns 401 when unauthenticated/revoked and 404 when scoped to a different occasion.
  */
 export async function requireActor(occasionId: string, request?: Request): Promise<ActorContext> {
-  const cookieStore = await cookies();
-  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const rawToken = await readSessionCookie(request);
   if (!rawToken) {
     throw new AppError(401, "UNAUTHORIZED", "Missing session cookie.");
   }
@@ -172,7 +198,6 @@ export async function requireActor(occasionId: string, request?: Request): Promi
     .where(
       and(
         eq(session.tokenHash, tokenHash),
-        eq(session.occasionId, occasionId),
         isNull(session.revokedAt),
         gt(session.expiresAt, now),
       ),
@@ -183,6 +208,8 @@ export async function requireActor(occasionId: string, request?: Request): Promi
   if (!actor || actor.status !== "ACTIVE") {
     throw new AppError(401, "UNAUTHORIZED", "Invalid or expired session.");
   }
+
+  assertActorInOccasion(actor.occasionId, occasionId);
 
   return {
     sessionId: actor.sessionId,
