@@ -3,7 +3,7 @@
  * Usage: Re-exported via `src/domains/occasions/service.ts` for `/sim-receipt` and `/receipt`.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import type { SharedPlanSummary } from "@/domains/planning/solver";
 import { getDb } from "@/server/db";
 import { idempotency, occasion, plan, simReceipt } from "@/server/db/schema";
@@ -152,10 +152,17 @@ export async function issueSimulatedReceipt(
  */
 export async function getSimulatedReceipt(occasionId: string) {
   const db = getDb();
-  const [receipt] = await db
+  const active = await db
     .select()
     .from(simReceipt)
     .where(and(eq(simReceipt.occasionId, occasionId), isNull(simReceipt.supersededAt)))
+    .orderBy(desc(simReceipt.createdAt))
+    .limit(1);
+  const [receipt] = active.length > 0 ? active : await db
+    .select()
+    .from(simReceipt)
+    .where(eq(simReceipt.occasionId, occasionId))
+    .orderBy(desc(simReceipt.createdAt))
     .limit(1);
   if (!receipt) {
     return null;
