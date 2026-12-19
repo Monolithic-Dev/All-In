@@ -3,13 +3,17 @@
  * Usage: Re-exported via `src/domains/occasions/service.ts` for `/api/v1/occasions/:id/me`.
  */
 import { and, eq } from "drizzle-orm";
-import type { MemberAssignmentResult } from "@/domains/planning/solver";
+import type {
+  MemberAssignmentResult,
+  SharedPlanSummary,
+} from "@/domains/planning/solver";
 import { getDb } from "@/server/db";
 import {
   approval,
   assignment,
   member,
   occasion,
+  plan,
   privateInput,
 } from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
@@ -268,4 +272,120 @@ export async function upsertMyConstraints(
   });
 
   return { rev, input: inputDto };
+}
+
+/**
+ * Returns the authenticated participant's decrypted OwnProposal DTO or null if none is active.
+ * Exposes only the actor's own meal/cost breakdown against their own private budget.
+ */
+export async function getOwnProposalView(occasionId: string, memberId: string) {
+  const db = getDb();
+  const [occ] = await db
+    .select()
+    .from(occasion)
+    .where(eq(occasion.id, occasionId))
+    .limit(1);
+
+  if (!occ) {
+    throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+  }
+  if (!occ.currentPlanId) {
+    return null;
+  }
+
+  const [activePlan] = await db
+    .select()
+    .from(plan)
+    .where(and(eq(plan.id, occ.currentPlanId), eq(plan.state, "ACTIVE")))
+    .limit(1);
+
+  if (!activePlan) {
+    return null;
+  }
+
+  const [asg] = await db
+    .select()
+    .from(assignment)
+    .where(
+      and(
+        eq(assignment.planId, activePlan.id),
+        eq(assignment.memberId, memberId),
+      ),
+    )
+    .limit(1);
+
+  if (!asg) {
+    return null;
+  }
+
+  const ownAsg = decryptJson<MemberAssignmentResult>(
+    {
+      encryptedPayload: asg.encryptedPayload,
+      iv: asg.iv,
+      authTag: asg.authTag,
+      keyId: asg.keyId,
+    },
+    buildAad(occasionId, memberId),
+  );
+
+  const [pi] = await db
+    .select()
+    .from(privateInput)
+    .where(
+      and(
+        eq(privateInput.occasionId, occasionId),
+        eq(privateInput.memberId, memberId),
+      ),
+    )
+    .limit(1);
+
+  const decryptedInput = pi
+    ? normalizeStoredPrivateInput(
+        decryptJson<PrivateInputDto | PrivateConstraintPayload>(
+          {
+            encryptedPayload: pi.encryptedPayload,
+            iv: pi.iv,
+            authTag: pi.authTag,
+            keyId: pi.keyId,
+          },
+          buildAad(occasionId, memberId),
+        ),
+      )
+    : null;
+
+  const [appr] = await db
+    .select({ decision: approval.decision })
+    .from(approval)
+    .where(
+      and(
+        eq(approval.planId, activePlan.id),
+        eq(approval.memberId, memberId),
+      ),
+    )
+    .limit(1);
+
+  const sharedPlan = activePlan.sharedPlanJson as SharedPlanSummary;
+
+  return {
+    planId: activePlan.id,
+    rev: activePlan.rev,
+    mode: "FIXTURE" as const,
+    venueLabel: ownAsg.venueName,
+    startAt: sharedPlan.slotStartIso,
+    validUntil: activePlan.validUntil.toISOString(),
+    ownMealLabel: ownAsg.mealName,
+    mealUpperPaise: ownAsg.totalCostPaise,
+    taxUpperPaise: 0,
+    feeUpperPaise: 0,
+    travelUpperPaise: 0,
+    bookingUpperPaise: 0,
+    totalUpperPaise: ownAsg.totalCostPaise,
+    budgetPaise: decryptedInput?.budgetPaise ?? ownAsg.totalCostPaise,
+    currency: "INR" as const,
+    departureAt: sharedPlan.slotStartIso,
+    returnUpperAt: sharedPlan.slotEndIso,
+    evidenceStatus: "SYNTHETIC_COMPLETE" as const,
+    evidenceLabels: ownAsg.evidenceRefs,
+    decision: appr?.decision ?? null,
+  };
 }

@@ -218,6 +218,7 @@ export async function submitConsent(
   memberId: string,
   rev: number,
   decision: "ACCEPT" | "DECLINE",
+  expectedPlanId?: string,
 ) {
   const db = getDb();
 
@@ -230,6 +231,9 @@ export async function submitConsent(
 
     if (!occ || !occ.currentPlanId) {
       throw new AppError(404, "PLAN_NOT_FOUND", "No active plan to approve.");
+    }
+    if (expectedPlanId && occ.currentPlanId !== expectedPlanId) {
+      throw new AppError(404, "NOT_FOUND", "Plan not found for occasion.");
     }
     if (occ.rev !== rev) {
       throw new AppError(
@@ -302,6 +306,305 @@ export async function submitConsent(
       .set({ state: nextState, updatedAt: new Date() })
       .where(eq(occasion.id, occasionId));
 
-    return { decision, state: nextState, allAccepted };
+    return { decision, state: nextState, rev: occ.rev, allAccepted };
+  });
+}
+
+export interface SolveCandidateDto {
+  candidateId: string;
+  venueLabel: string;
+  startAt: string;
+  sourceMode: "FIXTURE";
+  changeLabel: string;
+  validUntil: string;
+}
+
+/**
+ * Evaluates a frozen fact_batch against member constraints without auto-creating a plan.
+ * Enforces expectedRev, batchId, 60s cooldown, and 3-run quota, returning <= 3 candidate handles.
+ */
+export async function solveCandidates(
+  occasionId: string,
+  expectedRev: number,
+  batchId: string,
+) {
+  const db = getDb();
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const [occ] = await tx
+      .select()
+      .from(occasion)
+      .where(eq(occasion.id, occasionId))
+      .limit(1);
+
+    if (!occ) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (occ.expiresAt <= now) {
+      throw new AppError(410, "EXPIRED", "Occasion has expired.");
+    }
+    if (occ.rev !== expectedRev) {
+      throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+    }
+    if (!occ.batchId || occ.batchId !== batchId) {
+      throw new AppError(400, "INVALID_INPUT", "Batch does not match active occasion batch.");
+    }
+
+    const snapshotFingerprint = sha256(`${occasionId}:${batchId}:${occ.rev}`);
+    const priorRuns = await tx
+      .select({ id: solveRun.id, createdAt: solveRun.createdAt, fingerprint: solveRun.fingerprint })
+      .from(solveRun)
+      .where(eq(solveRun.occasionId, occasionId))
+      .orderBy(desc(solveRun.createdAt));
+
+    const latestRun = priorRuns[0];
+    if (
+      latestRun &&
+      latestRun.fingerprint.equals(snapshotFingerprint) &&
+      now.getTime() - latestRun.createdAt.getTime() < 60_000
+    ) {
+      throw new AppError(429, "RATE_LIMITED", "Please wait 60 seconds before running the solver again.");
+    }
+    if (priorRuns.length >= 3) {
+      throw new AppError(429, "RATE_LIMITED", "This occasion has reached its solver snapshot limit.");
+    }
+
+    const activeMembers = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
+
+    const inputs = await tx
+      .select()
+      .from(privateInput)
+      .where(eq(privateInput.occasionId, occasionId));
+
+    if (inputs.length < activeMembers.length) {
+      throw new AppError(409, "CONFLICT", "All active members must confirm inputs before solving.");
+    }
+
+    const memberConstraints: MemberConstraintInput[] = inputs.map((pi) => {
+      const dec = decryptJson<PrivateInputDto | PrivateConstraintPayload>(
+        {
+          encryptedPayload: pi.encryptedPayload,
+          iv: pi.iv,
+          authTag: pi.authTag,
+          keyId: pi.keyId,
+        },
+        buildAad(occasionId, pi.memberId),
+      );
+      return toSolverConstraintInput(pi.memberId, dec);
+    });
+
+    const factsRows = await tx
+      .select()
+      .from(fact)
+      .where(eq(fact.batchId, batchId));
+
+    const evidenceFacts: EvidenceFactInput[] = factsRows.map((f) => ({
+      id: f.id,
+      category: f.category,
+      evidenceRef: f.evidenceRef,
+      payload: f.payloadJson as Record<string, unknown>,
+    }));
+
+    const outcome = solveOccasionPlan(memberConstraints, evidenceFacts);
+    const nextRev = occ.rev + 1;
+    const candidates: SolveCandidateDto[] =
+      outcome.status === "FEASIBLE"
+        ? [
+            {
+              candidateId: randomUUID(),
+              venueLabel: outcome.sharedPlan.venueName,
+              startAt: outcome.sharedPlan.slotStartIso,
+              sourceMode: "FIXTURE",
+              changeLabel: "Matches all constraints",
+              validUntil: occ.expiresAt.toISOString(),
+            },
+          ]
+        : [];
+
+    await tx.insert(solveRun).values({
+      id: randomUUID(),
+      occasionId,
+      batchId,
+      snapshotRev: nextRev,
+      fingerprint: snapshotFingerprint,
+      status: outcome.status === "FEASIBLE" ? "SETTLED" : "FAILED",
+      summaryJson:
+        outcome.status === "FEASIBLE"
+          ? { sharedPlan: outcome.sharedPlan, candidates }
+          : { reason: outcome.reason, missing: outcome.missingCategories, candidates: [] },
+      expiresAt: occ.expiresAt,
+    });
+
+    const nextState = outcome.status === "FEASIBLE" ? occ.state : outcome.status;
+    await tx
+      .update(occasion)
+      .set({ state: nextState, rev: nextRev, updatedAt: now })
+      .where(eq(occasion.id, occasionId));
+
+    return {
+      state: nextState,
+      rev: nextRev,
+      candidates: candidates.slice(0, 3),
+    };
+  });
+}
+
+/**
+ * Promotes an opaque solved candidate into an active HMAC-sealed plan with encrypted assignments.
+ * Enforces HOST role, expectedRev, and candidate ownership before moving state to PLAN_PROPOSED.
+ */
+export async function proposeCandidate(
+  occasionId: string,
+  actorMemberId: string,
+  expectedRev: number,
+  candidateId: string,
+) {
+  const db = getDb();
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const [occ] = await tx
+      .select()
+      .from(occasion)
+      .where(eq(occasion.id, occasionId))
+      .limit(1);
+
+    if (!occ) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (occ.expiresAt <= now) {
+      throw new AppError(410, "EXPIRED", "Occasion has expired.");
+    }
+    if (occ.rev !== expectedRev) {
+      throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+    }
+
+    const [host] = await tx
+      .select({ role: member.role })
+      .from(member)
+      .where(
+        and(
+          eq(member.occasionId, occasionId),
+          eq(member.id, actorMemberId),
+          eq(member.role, "HOST"),
+          eq(member.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+
+    if (!host) {
+      throw new AppError(403, "ACCESS_DENIED", "Only the host can propose a plan.");
+    }
+
+    const runs = await tx
+      .select()
+      .from(solveRun)
+      .where(and(eq(solveRun.occasionId, occasionId), eq(solveRun.status, "SETTLED")))
+      .orderBy(desc(solveRun.createdAt))
+      .limit(3);
+
+    const matchingRun = runs.find((r) => {
+      const summary = r.summaryJson as { candidates?: SolveCandidateDto[] } | null;
+      return summary?.candidates?.some((c) => c.candidateId === candidateId);
+    });
+
+    if (!matchingRun) {
+      throw new AppError(404, "NOT_FOUND", "Solved candidate not found.");
+    }
+
+    const inputs = await tx
+      .select()
+      .from(privateInput)
+      .where(eq(privateInput.occasionId, occasionId));
+
+    const memberConstraints: MemberConstraintInput[] = inputs.map((pi) => {
+      const dec = decryptJson<PrivateInputDto | PrivateConstraintPayload>(
+        {
+          encryptedPayload: pi.encryptedPayload,
+          iv: pi.iv,
+          authTag: pi.authTag,
+          keyId: pi.keyId,
+        },
+        buildAad(occasionId, pi.memberId),
+      );
+      return toSolverConstraintInput(pi.memberId, dec);
+    });
+
+    const factsRows = await tx
+      .select()
+      .from(fact)
+      .where(eq(fact.batchId, matchingRun.batchId));
+
+    const evidenceFacts: EvidenceFactInput[] = factsRows.map((f) => ({
+      id: f.id,
+      category: f.category,
+      evidenceRef: f.evidenceRef,
+      payload: f.payloadJson as Record<string, unknown>,
+    }));
+
+    const outcome = solveOccasionPlan(memberConstraints, evidenceFacts);
+    if (outcome.status !== "FEASIBLE") {
+      throw new AppError(409, "CONFLICT", outcome.reason);
+    }
+
+    await tx
+      .update(plan)
+      .set({ state: "SUPERSEDED" })
+      .where(and(eq(plan.occasionId, occasionId), eq(plan.state, "ACTIVE")));
+
+    const nextRev = occ.rev + 1;
+    const planId = randomUUID();
+    const internalHmac = computePlanHmac({
+      planId,
+      occasionId,
+      rev: nextRev,
+      sharedPlan: outcome.sharedPlan,
+    });
+
+    await tx.insert(plan).values({
+      id: planId,
+      occasionId,
+      rev: nextRev,
+      batchId: matchingRun.batchId,
+      sharedPlanJson: outcome.sharedPlan,
+      internalHmac,
+      validUntil: occ.expiresAt,
+      state: "ACTIVE",
+    });
+
+    for (const asg of outcome.assignments) {
+      const blob = encryptJson(asg, buildAad(occasionId, asg.memberId));
+      await tx.insert(assignment).values({
+        occasionId,
+        planId,
+        memberId: asg.memberId,
+        encryptedPayload: blob.encryptedPayload,
+        iv: blob.iv,
+        authTag: blob.authTag,
+        keyId: blob.keyId,
+      });
+    }
+
+    await tx
+      .update(occasion)
+      .set({
+        state: "PLAN_PROPOSED",
+        rev: nextRev,
+        currentPlanId: planId,
+        lockedRoster: true,
+        updatedAt: now,
+      })
+      .where(eq(occasion.id, occasionId));
+
+    return {
+      planId,
+      rev: nextRev,
+      validUntil: occ.expiresAt.toISOString(),
+      state: "PLAN_PROPOSED" as const,
+    };
   });
 }
