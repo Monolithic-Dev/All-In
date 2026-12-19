@@ -1,0 +1,97 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+
+async function issueInvite(hostPage: Page) {
+  const issueButton = hostPage.getByRole("button", { name: /issue invite/i });
+  const existingCodes = hostPage.locator("code");
+  const existingCount = await existingCodes.count();
+  const previousCode = existingCount > 0 ? (await existingCodes.last().innerText()).trim() : null;
+  await expect(issueButton).toBeEnabled();
+  await issueButton.click();
+  const inviteCodeElement = hostPage.locator("code").last();
+  await expect(inviteCodeElement).toBeVisible();
+  if (previousCode) await expect(inviteCodeElement).not.toHaveText(previousCode);
+  const inviteCode = (await inviteCodeElement.innerText()).trim();
+  expect(inviteCode.length).toBeGreaterThan(8);
+  return inviteCode;
+}
+
+async function joinMember(browser: Browser, inviteCode: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`/join#token=${encodeURIComponent(inviteCode)}`);
+  await expect(page).toHaveURL(/\/join$/);
+  await expect(page.getByLabel(/invite token/i)).toHaveValue(inviteCode);
+  await page.getByRole("button", { name: /join outing/i }).click();
+  try {
+    await page.waitForURL(/\/o\/[0-9a-f-]+$/, { timeout: 15_000 });
+  } catch {
+    throw new Error(`Invite redemption failed: ${await page.locator("body").innerText()}`);
+  }
+  await expect(page.getByText("COLLECTING")).toBeVisible();
+  return { context, page };
+}
+
+test.describe("six-context canonical fixture journey", () => {
+  test("host plus five independent members reach one simulated receipt", async ({ browser }) => {
+    test.setTimeout(180_000);
+    const hostContext = await browser.newContext();
+    const hostPage = await hostContext.newPage();
+    const memberContexts: Array<{ context: BrowserContext; page: Page }> = [];
+
+    try {
+      await hostPage.goto("/new");
+      await hostPage.getByLabel(/outing name/i).fill("Six Context Fixture Dinner");
+      await hostPage.getByLabel(/area/i).fill("Indiranagar, Bengaluru");
+      await hostPage.getByLabel(/group size/i).fill("6");
+      await hostPage.getByRole("button", { name: /create/i }).click();
+      await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
+      await expect(hostPage.getByText("COLLECTING")).toBeVisible();
+
+      for (let index = 0; index < 5; index += 1) {
+        const inviteCode = await issueInvite(hostPage);
+        memberContexts.push(await joinMember(browser, inviteCode));
+      }
+
+      const pages = [hostPage, ...memberContexts.map(({ page }) => page)];
+      for (const page of pages) {
+        const saveButton = page.getByRole("button", { name: /save private constraints/i });
+        await expect(saveButton).toBeEnabled();
+        await saveButton.click();
+        await expect(page.getByText("Constraints saved")).toBeVisible();
+      }
+
+      await hostPage.getByRole("button", { name: /freeze roster/i }).click();
+      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
+      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      const proposeButton = hostPage.getByRole("button", { name: /propose candidate/i });
+      await expect(proposeButton).toBeVisible();
+      await proposeButton.click();
+      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+
+      for (const page of pages) {
+        await page.reload();
+        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        const acceptButton = page.getByRole("button", { name: /accept plan/i });
+        await expect(acceptButton).toBeEnabled();
+        await acceptButton.scrollIntoViewIfNeeded();
+        await acceptButton.click();
+        await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
+      }
+
+      await hostPage.reload();
+      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      const receiptButton = hostPage.getByRole("button", { name: /issue simulated receipt/i });
+      await expect(receiptButton).toBeEnabled();
+      await receiptButton.scrollIntoViewIfNeeded();
+      await receiptButton.click();
+      await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
+    } finally {
+      await Promise.allSettled([
+        hostContext.close(),
+        ...memberContexts.map(({ context }) => context.close()),
+      ]);
+    }
+  });
+});
