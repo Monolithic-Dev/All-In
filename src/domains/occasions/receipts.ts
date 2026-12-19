@@ -48,7 +48,9 @@ export async function issueSimulatedReceipt(
 ) {
   const db = getDb();
   const keyHash = sha256(idempotencyKey);
-  const requestDigest = sha256(`${occasionId}:SIM_RECEIPT`);
+  const requestDigest = sha256(
+    `${occasionId}:SIM_RECEIPT:${expectedRev ?? "any"}:${expectedPlanId ?? "any"}`,
+  );
 
   return db.transaction(async (tx) => {
     const [existingIdem] = await tx
@@ -63,14 +65,23 @@ export async function issueSimulatedReceipt(
       )
       .limit(1);
 
-    if (existingIdem?.resultingReceiptId) {
-      const [rec] = await tx
-        .select()
-        .from(simReceipt)
-        .where(eq(simReceipt.id, existingIdem.resultingReceiptId))
-        .limit(1);
-      if (rec) {
-        return toReceiptDto(rec, true);
+    if (existingIdem) {
+      if (!existingIdem.requestDigest.equals(requestDigest)) {
+        throw new AppError(
+          409,
+          "CONFLICT",
+          "Idempotency-Key was already used with a different request payload.",
+        );
+      }
+      if (existingIdem.resultingReceiptId) {
+        const [rec] = await tx
+          .select()
+          .from(simReceipt)
+          .where(eq(simReceipt.id, existingIdem.resultingReceiptId))
+          .limit(1);
+        if (rec) {
+          return toReceiptDto(rec, true);
+        }
       }
     }
 
