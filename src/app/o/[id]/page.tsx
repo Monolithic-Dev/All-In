@@ -541,9 +541,17 @@ export default function OccasionPage() {
           onSubmit={handleSaveConstraints}
           className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6"
         >
-          <h2 className="text-lg font-semibold text-stone-100">
-            My Private Constraints
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-stone-100">
+              My Private Constraints
+            </h2>
+            <Link
+              href={`/o/${occasionId}/me`}
+              className="text-xs font-semibold text-amber-300 underline-offset-4 hover:underline"
+            >
+              Open private settings
+            </Link>
+          </div>
           <label className="flex flex-col gap-1 text-sm text-stone-300">
             Max Budget (INR)
             <input
