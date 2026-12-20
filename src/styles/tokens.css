@@ -6,42 +6,56 @@
   src: url("/fonts/manrope-latin.woff2") format("woff2");
 }
 
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/space-grotesk-latin.woff2") format("woff2");
+}
+
 :root {
-  --font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-sans: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --ivory: #f3f6f4;
-  --surface: #fcfdfc;
-  --surface-soft: #e9eff0;
-  --ink: #102231;
-  --muted: #627580;
-  --line: #d4dfe2;
-  --plum: #215e75;
-  --teal: var(--plum);
-  --forest: #0d2938;
-  --coral: #e5a441;
+  --ivory: #f7f4ee;
+  --surface: #fffcf7;
+  --surface-soft: #eee9df;
+  --ink: #171927;
+  --muted: #696d79;
+  --line: #ded8ce;
+  --plum: #2b1e42;
+  --teal: #0e6b66;
+  --forest: #1d1730;
+  --coral: #efa64d;
   --apricot: var(--coral);
-  --apricot-soft: #fff3d8;
-  --success: #22735d;
-  --danger: #ad3c46;
-  --shadow-soft: 0 14px 38px rgba(16, 34, 49, 0.08);
-  --shadow-lift: 0 22px 54px rgba(16, 34, 49, 0.14);
+  --apricot-soft: #fff0d5;
+  --success: #167764;
+  --danger: #b23d4d;
+  --hero-start: #2b1e42;
+  --hero-mid: #0e6b66;
+  --hero-end: #173b4b;
+  --shadow-soft: 0 14px 38px rgba(31, 27, 38, 0.09);
+  --shadow-lift: 0 22px 54px rgba(31, 27, 38, 0.15);
 }
 
 html.dark {
-  --ivory: #0e1821;
-  --surface: #142530;
-  --surface-soft: #1e3540;
-  --ink: #f1f7f5;
-  --muted: #a8bac0;
-  --line: rgba(219, 235, 237, 0.16);
-  --plum: #7ad5cf;
-  --teal: var(--plum);
-  --forest: #c9f1ea;
-  --coral: #f2bd62;
+  --ivory: #10111a;
+  --surface: #181a27;
+  --surface-soft: #25283a;
+  --ink: #f7f2e9;
+  --muted: #b8b4c2;
+  --line: rgba(239, 234, 224, 0.17);
+  --plum: #c9a9ed;
+  --teal: #79d7c3;
+  --forest: #211633;
+  --coral: #f2b65e;
   --apricot: var(--coral);
-  --apricot-soft: rgba(242, 189, 98, 0.16);
-  --success: #85dfbf;
-  --danger: #ff9b9f;
+  --apricot-soft: rgba(242, 182, 94, 0.16);
+  --success: #86dfc3;
+  --danger: #ff9da6;
+  --hero-start: #251736;
+  --hero-mid: #125c5b;
+  --hero-end: #102d3b;
   --shadow-soft: 0 18px 48px rgba(0, 0, 0, 0.2);
   --shadow-lift: 0 24px 60px rgba(0, 0, 0, 0.32);
   color-scheme: dark;

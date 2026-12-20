@@ -1,0 +1,8 @@
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The full license text is available at https://scripts.sil.org/OFL.
+
+The font is bundled under the SIL Open Font License as permitted by the
+license. It may be used, studied, copied, embedded, modified, and redistributed
+subject to the license terms.

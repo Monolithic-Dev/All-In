@@ -19,7 +19,7 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
       await hostPage.getByLabel(/group size/i).fill("2");
       await hostPage.getByRole("button", { name: /create/i }).click();
       await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/, { timeout: 15_000 });
-      await expect(hostPage.getByText("COLLECTING")).toBeVisible({ timeout: 15_000 });
+      await expect(hostPage.getByText("Gathering preferences")).toBeVisible({ timeout: 15_000 });
 
       const occasionId = hostPage.url().split("/o/")[1]!;
 
@@ -61,7 +61,7 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
 
       // 4. Host inspects shared HTTP response, DOM, localStorage, and sessionStorage for leaks
       await hostPage.reload();
-      await expect(hostPage.getByText("COLLECTING")).toBeVisible();
+      await expect(hostPage.getByText("Gathering preferences")).toBeVisible();
 
       const sharedHttp = await hostPage.evaluate(async (id) => {
         const res = await fetch(`/api/v1/occasions/${id}`);

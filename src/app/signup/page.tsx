@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LockKeyhole, UserPlus } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, UserPlus } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function SignupPage() {
@@ -11,6 +11,7 @@ export default function SignupPage() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -34,9 +35,9 @@ export default function SignupPage() {
         <div className="mb-7 flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--apricot-soft)] text-[var(--teal)]"><UserPlus className="h-5 w-5" aria-hidden="true" /></div><div><h1 className="text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">Create your account</h1><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Save your defaults. Keep every personal detail private.</p></div></div>
         {error && <div role="alert" className="mb-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2.5 text-xs text-[var(--danger)]">{error}</div>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Display name<input type="text" required minLength={2} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Aarav Sharma" className="field-control px-3.5 py-3 text-sm" /></label>
-          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field-control px-3.5 py-3 text-sm" /></label>
-          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Password<span className="font-normal text-[var(--muted)]">At least 8 characters</span><input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Display name<input type="text" autoComplete="name" required minLength={2} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Aarav Sharma" className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Password<span className="font-normal text-[var(--muted)]">At least 8 characters</span><div className="relative"><input type={showPassword ? "text" : "password"} autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="field-control px-3.5 py-3 pr-11 text-sm" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} className="btn-ghost absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 rounded-md"><span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>{showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}</button></div></label>
           <button type="submit" disabled={loading} className="btn-primary mt-2 w-full px-4 py-3">{loading ? "Creating account…" : "Create account"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
         </form>
         <p className="mt-6 text-center text-xs text-[var(--muted)]">Already have an account? <Link href="/login" className="font-semibold text-[var(--teal)] hover:underline">Sign in</Link></p>

@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
+import { OccasionNav } from "@/components/occasion/OccasionNav";
 
 interface JourneyStateCardProps {
   title: string;
@@ -15,6 +19,11 @@ export function JourneyStateCard({
   children,
   back,
 }: JourneyStateCardProps) {
+  const pathname = usePathname();
+  const pathParts = pathname?.split("/").filter(Boolean) ?? [];
+  const occasionId = pathParts[1] ?? "";
+  const activePath = pathParts[2] ? `/${pathParts[2]}` : "";
+
   return (
     <main className="app-shell max-w-5xl py-8 sm:py-12">
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
@@ -27,6 +36,12 @@ export function JourneyStateCard({
         </Link>
         <span className="text-xs font-medium text-[var(--muted)]">Outing workspace</span>
       </div>
+
+      {occasionId && (
+        <div className="mt-4">
+          <OccasionNav occasionId={occasionId} activePath={activePath} />
+        </div>
+      )}
 
       <section className="surface mt-4 overflow-hidden p-6 sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-5 border-b border-[var(--line)] pb-6">

@@ -27,7 +27,7 @@ async function joinMember(browser: Browser, inviteCode: string) {
   } catch {
     throw new Error(`Invite redemption failed: ${await page.locator("body").innerText()}`);
   }
-  await expect(page.getByText("COLLECTING")).toBeVisible();
+  await expect(page.getByText("Gathering preferences")).toBeVisible();
   return { context, page };
 }
 
@@ -75,7 +75,7 @@ test.describe("six-context canonical fixture journey", () => {
       await hostPage.getByLabel(/group size/i).fill("6");
       await hostPage.getByRole("button", { name: /create/i }).click();
       await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
-      await expect(hostPage.getByText("COLLECTING")).toBeVisible();
+      await expect(hostPage.getByText("Gathering preferences")).toBeVisible();
 
       for (let index = 0; index < 5; index += 1) {
         const inviteCode = await issueInvite(hostPage);
@@ -91,17 +91,17 @@ test.describe("six-context canonical fixture journey", () => {
       }
 
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
-      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+      await expect(hostPage.getByText("Ready to build a plan")).toBeVisible();
       await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       const proposeButton = hostPage.getByRole("button", { name: /propose candidate/i });
       await proposeButton.click();
-      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      await expect(hostPage.getByText("Plan ready for review")).toBeVisible();
 
       for (const page of pages) {
         await page.reload();
-        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        await expect(page.getByText("Plan ready for review")).toBeVisible();
         const acceptButton = page.getByRole("button", { name: /accept plan/i });
         await expect(acceptButton).toBeEnabled();
         await acceptButton.scrollIntoViewIfNeeded();
@@ -110,7 +110,7 @@ test.describe("six-context canonical fixture journey", () => {
       }
 
       await hostPage.reload();
-      await expect(hostPage.getByText("READY_SIM")).toBeVisible({ timeout: 15_000 });
+      await expect(hostPage.getByText("Everyone has agreed")).toBeVisible({ timeout: 15_000 });
       const receiptButton = hostPage.getByRole("button", { name: /issue simulated receipt/i });
       await expect(receiptButton).toBeEnabled();
       await receiptButton.scrollIntoViewIfNeeded();
@@ -148,15 +148,15 @@ test.describe("six-context canonical fixture journey", () => {
       }
 
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
-      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+      await expect(hostPage.getByText("Ready to build a plan")).toBeVisible();
       await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
-      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      await expect(hostPage.getByText("Plan ready for review")).toBeVisible();
       for (const page of pages) {
         await page.reload();
-        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        await expect(page.getByText("Plan ready for review")).toBeVisible();
         const acceptButton = page.getByRole("button", { name: /accept plan/i });
         await expect(acceptButton).toBeEnabled();
         await acceptButton.scrollIntoViewIfNeeded();
@@ -164,7 +164,7 @@ test.describe("six-context canonical fixture journey", () => {
         await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
       }
       await hostPage.reload();
-      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      await expect(hostPage.getByText("Everyone has agreed")).toBeVisible();
       await hostPage.getByRole("button", { name: /issue simulated receipt/i }).click();
       await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
 
@@ -175,18 +175,18 @@ test.describe("six-context canonical fixture journey", () => {
       await hostPage.getByRole("button", { name: /simulate evidence change/i }).click();
       await expect(hostPage.getByText(/replacement demo evidence batch was created/i)).toBeVisible();
       await hostPage.goto(`/o/${occasionId}`);
-      await expect(hostPage.getByText("STALE")).toBeVisible();
+      await expect(hostPage.getByText("Needs a fresh review")).toBeVisible();
       await hostPage.getByRole("button", { name: /start repair/i }).click();
-      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+      await expect(hostPage.getByText("Ready to build a plan")).toBeVisible();
 
       await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
-      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      await expect(hostPage.getByText("Plan ready for review")).toBeVisible();
       for (const page of pages) {
         await page.reload();
-        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        await expect(page.getByText("Plan ready for review")).toBeVisible();
         const acceptButton = page.getByRole("button", { name: /accept plan/i });
         await expect(acceptButton).toBeEnabled();
         await acceptButton.scrollIntoViewIfNeeded();
@@ -194,7 +194,7 @@ test.describe("six-context canonical fixture journey", () => {
         await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
       }
       await hostPage.reload();
-      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      await expect(hostPage.getByText("Everyone has agreed")).toBeVisible();
       await hostPage.getByRole("button", { name: /issue simulated receipt/i }).click();
       await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
     } finally {
