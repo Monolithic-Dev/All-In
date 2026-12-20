@@ -42,6 +42,12 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     // Chromium mobile emulation keeps local and CI coverage on one installed browser.
-    { name: "mobile", use: { ...devices["Pixel 5"] } },
+    // The six-context journey is a stateful desktop acceptance rehearsal, not a
+    // viewport test; running it twice multiplies DB contention and CI time.
+    {
+      name: "mobile",
+      testIgnore: "**/six-context-journey.spec.ts",
+      use: { ...devices["Pixel 5"] },
+    },
   ],
 });
