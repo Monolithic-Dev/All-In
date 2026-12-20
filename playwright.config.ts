@@ -13,7 +13,12 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:3000",
     // Local fallback for machines where Playwright's managed Chromium download
     // is blocked; CI leaves this unset and uses the managed browser binary.
-    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+    // Set PLAYWRIGHT_EXECUTABLE_PATH for Brave or another installed Chromium
+    // browser; otherwise PLAYWRIGHT_CHANNEL can select Chrome/Edge.
+    executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
+    channel: process.env.PLAYWRIGHT_EXECUTABLE_PATH
+      ? undefined
+      : process.env.PLAYWRIGHT_CHANNEL || undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
