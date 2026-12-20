@@ -28,7 +28,10 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "node node_modules/next/dist/bin/next dev",
+    command:
+      process.env.PLAYWRIGHT_SERVER_MODE === "production"
+        ? "node node_modules/next/dist/bin/next start"
+        : "node node_modules/next/dist/bin/next dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: true,
     timeout: 120_000,
