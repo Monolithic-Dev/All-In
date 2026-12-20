@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Sparkles, Plus, Ticket } from "lucide-react";
+import { apiRequest, ApiClientError } from "@/lib/apiClient";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -26,19 +27,15 @@ export default function DashboardPage() {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/v1/ai/parse-outing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: aiPrompt }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error?.message ?? "AI parse failed.");
-        return;
-      }
+      const { data } = await apiRequest<{ title: string; areaLabel: string; targetSize: number }>(
+        "/api/v1/ai/parse-outing",
+        { method: "POST", body: { prompt: aiPrompt } },
+      );
       setTitle(data.title);
       setAreaLabel(data.areaLabel);
       setTargetSize(data.targetSize);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "AI parse failed.");
     } finally {
       setBusy(false);
     }
@@ -159,7 +156,11 @@ export default function DashboardPage() {
       </motion.section>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <form
+        <motion.form
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45 }}
           onSubmit={handleCreate}
           className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-6"
         >
@@ -206,9 +207,13 @@ export default function DashboardPage() {
           >
             {busy ? "Creating…" : "Create occasion"}
           </button>
-        </form>
+        </motion.form>
 
-        <form
+        <motion.form
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, delay: 0.08 }}
           onSubmit={handleRedeem}
           className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-6"
         >
@@ -234,7 +239,7 @@ export default function DashboardPage() {
           >
             {busy ? "Joining…" : "Join occasion"}
           </button>
-        </form>
+        </motion.form>
       </div>
 
       <section className="mt-12">
