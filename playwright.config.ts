@@ -3,6 +3,12 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
+  // E2E cases share one CI PostgreSQL database. Serial execution prevents
+  // desktop/mobile projects from mutating the same fixture state concurrently.
+  workers: 1,
+  fullyParallel: false,
+  // A stuck browser or dev server must fail the workflow, never hold a runner.
+  globalTimeout: 12 * 60 * 1000,
   use: {
     baseURL: "http://127.0.0.1:3000",
     trace: "retain-on-failure",
