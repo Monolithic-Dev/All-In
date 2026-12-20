@@ -59,7 +59,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
 
       await hostPage
-        .getByRole("button", { name: /register fixture evidence/i })
+        .getByRole("button", { name: /register evidence/i })
         .click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
 

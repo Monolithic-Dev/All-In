@@ -92,7 +92,7 @@ test.describe("six-context canonical fixture journey", () => {
 
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
-      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       const proposeButton = hostPage.getByRole("button", { name: /propose candidate/i });
@@ -149,7 +149,7 @@ test.describe("six-context canonical fixture journey", () => {
 
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
-      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
@@ -172,14 +172,14 @@ test.describe("six-context canonical fixture journey", () => {
       const occasionId = occasionUrl.match(/\/o\/([0-9a-f-]+)$/)?.[1];
       expect(occasionId).toBeTruthy();
       await hostPage.goto(`/o/${occasionId}/evidence`);
-      await hostPage.getByRole("button", { name: /simulate price change/i }).click();
-      await expect(hostPage.getByText(/replacement fixture batch was created/i)).toBeVisible();
+      await hostPage.getByRole("button", { name: /simulate evidence change/i }).click();
+      await expect(hostPage.getByText(/replacement demo evidence batch was created/i)).toBeVisible();
       await hostPage.goto(`/o/${occasionId}`);
       await expect(hostPage.getByText("STALE")).toBeVisible();
       await hostPage.getByRole("button", { name: /start repair/i }).click();
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
 
-      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();

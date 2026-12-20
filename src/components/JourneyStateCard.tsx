@@ -46,7 +46,7 @@ export function JourneyStateCard({
 
         <div className="mt-8 flex items-start gap-3 border-t border-[var(--line)] pt-5 text-xs leading-5 text-[var(--muted)]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
-          <p>Fixture evidence is source-labelled and read-only. AllIn never books a table, charges a payment method, or sends an external provider write.</p>
+          <p>Illustrative demo evidence is source-labelled and read-only. AllIn never books a table, charges a payment method, or sends an external provider write.</p>
         </div>
       </section>
     </main>

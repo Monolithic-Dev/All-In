@@ -96,7 +96,7 @@ export default function DiscoverPage() {
           ))}
         </div>
       ) : (
-        <div className="surface-muted mt-8 grid min-h-56 place-items-center p-8 text-center"><div><MapPin className="mx-auto h-6 w-6 text-[var(--teal)]" aria-hidden="true" /><p className="mt-4 font-semibold text-[var(--ink)]">Search when you are ready.</p><p className="mt-1 max-w-sm text-sm leading-6 text-[var(--muted)]">Results will be labelled as synthetic or read-only evidence, with estimates kept separate from guarantees.</p></div></div>
+        <div className="surface-muted mt-8 grid min-h-56 place-items-center p-8 text-center"><div><MapPin className="mx-auto h-6 w-6 text-[var(--teal)]" aria-hidden="true" /><p className="mt-4 font-semibold text-[var(--ink)]">Search when you are ready.</p><p className="mt-1 max-w-sm text-sm leading-6 text-[var(--muted)]">Results are labelled as illustrative or read-only evidence, with estimates kept separate from guarantees.</p></div></div>
       )}
 
       {slotMessage && <div className="mt-6 flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,var(--surface))] p-4 text-sm text-[var(--success)]" aria-live="polite"><Clock3 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{slotMessage}</span></div>}
