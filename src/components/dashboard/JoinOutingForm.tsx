@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { ArrowRight, Ticket } from "lucide-react";
+import { ArrowRight, Ticket } from "@phosphor-icons/react";
 
 interface JoinOutingFormProps {
   inviteToken: string;
@@ -19,7 +19,7 @@ export function JoinOutingForm({
   return (
     <form onSubmit={onSubmit} className="surface p-6 sm:p-8">
       <div className="flex items-start gap-3 border-b border-[var(--line)] pb-5">
-        <Ticket className="mt-0.5 h-5 w-5 text-[var(--teal)]" aria-hidden="true" />
+        <Ticket size={20} weight="duotone" className="mt-0.5 text-[var(--teal)]" aria-hidden="true" />
         <div>
           <p className="text-base font-semibold text-[var(--ink)]">Join an outing</p>
           <p className="mt-1 text-xs text-[var(--muted)]">Paste the one-time invite from your host.</p>
@@ -40,7 +40,7 @@ export function JoinOutingForm({
 
       <button type="submit" disabled={busy} className="btn-secondary mt-6 w-full px-4 py-3.5">
         {busy ? "Joining..." : "Join privately"}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <ArrowRight size={17} weight="bold" aria-hidden="true" />
       </button>
     </form>
   );

@@ -18,6 +18,9 @@ test.describe("Vertical slice 2-context smoke", () => {
       await hostPage.getByLabel(/outing name/i).fill("Vertical Smoke Dinner");
       await hostPage.getByLabel(/area/i).fill("Indiranagar, Bengaluru");
       await hostPage.getByLabel(/group size/i).fill("2");
+      await hostPage.getByRole("button", { name: /continue to consent/i }).click();
+      await hostPage.getByLabel(/everyone joining will be an adult/i).check();
+      await hostPage.getByLabel(/permission to coordinate/i).check();
       await hostPage.getByRole("button", { name: /create/i }).click();
 
       await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
@@ -35,6 +38,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       await guestPage.goto(`/join#token=${encodeURIComponent(inviteCode)}`);
       await expect(guestPage).toHaveURL(/\/join$/);
       await expect(guestPage.getByLabel(/invite token/i)).toHaveValue(inviteCode);
+      await guestPage.getByLabel(/adult and I agree/i).check();
       await guestPage.getByRole("button", { name: /join outing/i }).click();
       await expect(guestPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
       await expect(guestPage.getByText("Gathering preferences")).toBeVisible();

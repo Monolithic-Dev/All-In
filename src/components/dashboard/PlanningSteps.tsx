@@ -1,4 +1,4 @@
-import { Check, LockKeyhole, Send, Sparkles } from "lucide-react";
+import { Check, LockKey, PaperPlaneTilt } from "@phosphor-icons/react";
 
 const STEPS = [
   ["01", "Set the scene", "Name the outing and the area."],
@@ -11,19 +11,19 @@ export function PlanningSteps() {
     <aside className="space-y-6">
       <section className="surface-muted p-6">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-          <Sparkles className="h-4 w-4 text-[var(--apricot)]" aria-hidden="true" />
-          A calmer group decision
+          <LockKey size={17} weight="duotone" className="text-[var(--teal)]" aria-hidden="true" />
+          A shared plan, kept private
         </div>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
           Everyone contributes privately. The group only sees the plan that is ready to review.
         </p>
         <div className="mt-5 space-y-4 border-t border-[var(--line)] pt-5">
           <div className="flex gap-3">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-[var(--teal)]" aria-hidden="true" />
+            <LockKey size={17} weight="duotone" className="mt-0.5 shrink-0 text-[var(--teal)]" aria-hidden="true" />
             <p className="text-xs leading-5 text-[var(--muted)]"><span className="font-semibold text-[var(--ink)]">Private by default.</span> Budgets and preferences never become group statistics.</p>
           </div>
           <div className="flex gap-3">
-            <Send className="mt-0.5 h-4 w-4 shrink-0 text-[var(--teal)]" aria-hidden="true" />
+            <PaperPlaneTilt size={17} weight="duotone" className="mt-0.5 shrink-0 text-[var(--teal)]" aria-hidden="true" />
             <p className="text-xs leading-5 text-[var(--muted)]"><span className="font-semibold text-[var(--ink)]">One invite.</span> Share a single token when the basics are ready.</p>
           </div>
         </div>
@@ -31,7 +31,7 @@ export function PlanningSteps() {
 
       <section className="surface p-6">
         <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-          <Check className="h-4 w-4 text-[var(--success)]" aria-hidden="true" />
+          <Check size={17} weight="bold" className="text-[var(--success)]" aria-hidden="true" />
           How it comes together
         </div>
         <div className="space-y-5">
