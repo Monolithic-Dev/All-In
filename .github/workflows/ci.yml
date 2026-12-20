@@ -7,7 +7,9 @@ on:
     branches: [main]
 
 concurrency:
-  group: allin-ci-${{ github.event.pull_request.number || github.ref }}
+  # Use the same key for a branch push and its pull request so a developer
+  # never pays for two identical verification runs at the same time.
+  group: allin-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
