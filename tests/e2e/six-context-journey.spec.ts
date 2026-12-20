@@ -34,7 +34,6 @@ async function joinMember(browser: Browser, inviteCode: string) {
 async function runSolverUntilCandidate(page: Page) {
   const runButton = page.getByRole("button", { name: /run.*solver/i });
   const proposeButton = page.getByRole("button", { name: /propose candidate/i });
-  const alert = page.locator('[role="alert"]:visible').last();
 
   // The domain intentionally rate-limits a distinct solve snapshot for 60s.
   // A repair creates a new snapshot, so this rehearsal waits for the explicit
@@ -45,11 +44,14 @@ async function runSolverUntilCandidate(page: Page) {
       await expect(proposeButton).toBeVisible({ timeout: 10_000 });
       return;
     } catch (error) {
-      const message = await alert.innerText().catch(() => "");
+      // The cooldown is rendered as page status copy, not consistently as a
+      // role=alert node across the fixture and production layouts.
+      const bodyText = await page.locator("body").innerText();
+      const message = bodyText.match(/Please wait \d+ seconds? before running the solver again\./i)?.[0] ?? "";
       const seconds = Number(message.match(/(\d+) seconds?/i)?.[1] ?? NaN);
       if (!Number.isFinite(seconds)) {
         throw new Error(
-          `Solver returned no candidate and no retry window. Alert: ${message || "none"}. Body: ${await page.locator("body").innerText()}`,
+          `Solver returned no candidate and no retry window. Message: ${message || "none"}. Body: ${bodyText}`,
           { cause: error },
         );
       }
