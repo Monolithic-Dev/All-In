@@ -9,41 +9,41 @@
 :root {
   --font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --ivory: #fbf8f4;
-  --surface: #fffdfb;
-  --surface-soft: #f4eee8;
-  --ink: #241c27;
-  --muted: #6f626d;
-  --line: #e4dbd7;
-  --plum: #43264f;
-  --teal: var(--plum); /* legacy alias used by the existing feature surfaces */
-  --forest: #291a35;
-  --coral: #f07e61;
-  --apricot: var(--coral); /* legacy alias used by the existing action styles */
-  --apricot-soft: #fff0ea;
-  --success: #176b55;
-  --danger: #9b2931;
-  --shadow-soft: 0 18px 48px rgba(36, 28, 39, 0.08);
-  --shadow-lift: 0 24px 60px rgba(36, 28, 39, 0.14);
+  --ivory: #f3f6f4;
+  --surface: #fcfdfc;
+  --surface-soft: #e9eff0;
+  --ink: #102231;
+  --muted: #627580;
+  --line: #d4dfe2;
+  --plum: #215e75;
+  --teal: var(--plum);
+  --forest: #0d2938;
+  --coral: #e5a441;
+  --apricot: var(--coral);
+  --apricot-soft: #fff3d8;
+  --success: #22735d;
+  --danger: #ad3c46;
+  --shadow-soft: 0 14px 38px rgba(16, 34, 49, 0.08);
+  --shadow-lift: 0 22px 54px rgba(16, 34, 49, 0.14);
 }
 
 html.dark {
-  --ivory: #1d1721;
-  --surface: #281e2d;
-  --surface-soft: #34263a;
-  --ink: #fffaf5;
-  --muted: #c8bac5;
-  --line: rgba(248, 245, 239, 0.16);
-  --plum: #d8a2d5;
+  --ivory: #0e1821;
+  --surface: #142530;
+  --surface-soft: #1e3540;
+  --ink: #f1f7f5;
+  --muted: #a8bac0;
+  --line: rgba(219, 235, 237, 0.16);
+  --plum: #7ad5cf;
   --teal: var(--plum);
-  --forest: #f2c0b3;
-  --coral: #ff9a7e;
+  --forest: #c9f1ea;
+  --coral: #f2bd62;
   --apricot: var(--coral);
-  --apricot-soft: rgba(255, 154, 126, 0.15);
-  --success: #8be0bd;
-  --danger: #ffaaa9;
-  --shadow-soft: 0 18px 48px rgba(0, 0, 0, 0.18);
-  --shadow-lift: 0 24px 60px rgba(0, 0, 0, 0.28);
+  --apricot-soft: rgba(242, 189, 98, 0.16);
+  --success: #85dfbf;
+  --danger: #ff9b9f;
+  --shadow-soft: 0 18px 48px rgba(0, 0, 0, 0.2);
+  --shadow-lift: 0 24px 60px rgba(0, 0, 0, 0.32);
   color-scheme: dark;
 }
 
@@ -57,8 +57,8 @@ html {
 body {
   min-width: 320px;
   background:
-    radial-gradient(circle at 8% -12%, rgba(240, 126, 97, 0.18), transparent 28rem),
-    radial-gradient(circle at 96% 12%, rgba(122, 75, 145, 0.1), transparent 30rem),
+    radial-gradient(circle at 96% -8%, color-mix(in srgb, var(--teal) 8%, transparent), transparent 30rem),
+    radial-gradient(circle at 0% 16%, color-mix(in srgb, var(--apricot) 8%, transparent), transparent 24rem),
     var(--ivory);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -69,9 +69,9 @@ body {
 
 html.dark body {
   background:
-    radial-gradient(circle at 8% -12%, rgba(240, 126, 97, 0.13), transparent 28rem),
-    radial-gradient(circle at 96% 12%, rgba(216, 162, 213, 0.12), transparent 30rem),
+    radial-gradient(circle at 96% -8%, color-mix(in srgb, var(--teal) 11%, transparent), transparent 30rem),
+    radial-gradient(circle at 0% 16%, color-mix(in srgb, var(--apricot) 8%, transparent), transparent 24rem),
     var(--ivory);
 }
 
-::selection { background: rgba(240, 126, 97, 0.4); color: var(--ink); }
+::selection { background: color-mix(in srgb, var(--apricot) 42%, transparent); color: var(--ink); }

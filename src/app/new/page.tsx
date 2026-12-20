@@ -60,7 +60,7 @@ export default function NewOccasionPage() {
           <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">Group size<span className="text-xs font-normal text-[var(--muted)]">Include yourself (2–12 people)</span><input required type="number" min={2} max={12} value={targetSize} onChange={(e) => setTargetSize(Number(e.target.value))} className="field-control px-4 py-3 text-sm" /></label>
         </div>
         <button disabled={busy} className="btn-primary mt-8 w-full px-4 py-3.5">{busy ? "Creating…" : "Create private outing"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
-        <div className="mt-5 flex items-start gap-2 border-t border-[var(--line)] pt-4 text-[11px] leading-5 text-[var(--muted)]"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--teal)]" aria-hidden="true" />Synthetic evidence only. AllIn will never make an external booking from this workspace.</div>
+        <div className="mt-5 flex items-start gap-2 border-t border-[var(--line)] pt-4 text-[11px] leading-5 text-[var(--muted)]"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--teal)]" aria-hidden="true" />Read-only planning. No external writes or bookings are made from this workspace.</div>
       </motion.form>
     </main>
   );

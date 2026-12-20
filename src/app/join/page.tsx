@@ -57,7 +57,7 @@ export default function JoinPage() {
         {error && <p role="alert" className="mt-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
         <label className="mt-6 flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">Invite token<input required value={inviteToken} onChange={(e) => setInviteToken(e.target.value)} placeholder="Paste invite token" className="field-control px-4 py-3" /></label>
         <button type="submit" disabled={busy} className="btn-primary mt-6 w-full px-4 py-3.5 disabled:opacity-50">{busy ? "Joining…" : "Join outing"}</button>
-        <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">Fixture evidence only. By joining, you consent to this private planning session. No booking or payment is made here.</p>
+        <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">By joining, you consent to this private planning session. No external writes, booking, or payment is made here.</p>
       </form>
     </main>
   );

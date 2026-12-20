@@ -421,6 +421,37 @@ export default function OccasionPage() {
     }
   }
 
+  if (!shared) {
+    return (
+      <main className="app-shell max-w-5xl">
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]"
+          >
+            {error}
+          </div>
+        )}
+        <section className="surface p-6 sm:p-8" aria-busy="true" aria-label="Loading outing workspace">
+          <div className="flex items-start justify-between gap-5">
+            <div className="min-w-0 flex-1">
+              <div className="loading-sheen h-3 w-24 rounded" />
+              <div className="loading-sheen mt-4 h-9 max-w-sm rounded" />
+              <div className="loading-sheen mt-3 h-4 max-w-md rounded" />
+            </div>
+            <div className="loading-sheen h-8 w-24 rounded-full" />
+          </div>
+          <p className="mt-8 text-sm text-[var(--muted)]">Loading outing workspace</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="loading-sheen h-24 rounded-lg" />
+            <div className="loading-sheen h-24 rounded-lg" />
+            <div className="loading-sheen h-24 rounded-lg" />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="app-shell flex min-h-screen max-w-5xl flex-col gap-6">
       {error && (
