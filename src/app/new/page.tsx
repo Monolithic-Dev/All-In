@@ -43,7 +43,7 @@ export default function NewOccasionPage() {
     <main className="app-shell grid items-center gap-12 lg:grid-cols-[.8fr_1.2fr]">
       <motion.section initial={{ opacity: 0, x: -18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
         <p className="eyebrow inline-flex items-center gap-2"><Sparkles className="h-3.5 w-3.5" />New private outing</p>
-        <h1 className="mt-5 max-w-lg text-5xl font-semibold leading-[1.02] tracking-[-0.06em] text-zinc-900 dark:text-white">Give the plan a place to begin.</h1>
+        <h1 className="mt-5 max-w-lg text-5xl font-semibold leading-[1.02] tracking-[-0.06em] text-zinc-900 dark:text-white">Start planning together.</h1>
         <p className="mt-6 max-w-md text-base leading-8 text-zinc-600 dark:text-zinc-400">Create a private workspace, invite your group, and let everyone bring their own constraints without turning dinner into a negotiation.</p>
         <div className="mt-8 space-y-3 text-sm text-zinc-600 dark:text-zinc-400">
           <div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-300/10 text-amber-400"><LockKeyhole className="h-4 w-4" /></span>Private inputs stay private</div>

@@ -52,6 +52,7 @@ export default function LandingPage() {
           <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
             <span className="status-pill px-3 py-1.5">Private by default</span>
             <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" />No external writes in fixture mode</span>
+            <span className="inline-flex items-center gap-2"><Lock className="h-4 w-4 text-amber-400" />Zero Private Disclosure</span>
           </div>
         </div>
 

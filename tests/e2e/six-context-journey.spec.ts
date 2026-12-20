@@ -31,6 +31,24 @@ async function joinMember(browser: Browser, inviteCode: string) {
   return { context, page };
 }
 
+async function runSolverUntilCandidate(page: Page) {
+  const runButton = page.getByRole("button", { name: /run.*solver/i });
+  const proposeButton = page.getByRole("button", { name: /propose candidate/i });
+  await runButton.click();
+
+  // The domain intentionally rate-limits a distinct solve snapshot for 60s.
+  // A repair creates a new snapshot, so this rehearsal waits for the explicit
+  // Retry-After-style message and retries the same user action once.
+  const alert = page.getByRole("alert");
+  if (await alert.filter({ hasText: /please wait \d+ seconds/i }).isVisible({ timeout: 2_000 }).catch(() => false)) {
+    const message = await alert.innerText();
+    const seconds = Number(message.match(/(\d+) seconds?/i)?.[1] ?? 60);
+    await page.waitForTimeout((seconds + 1) * 1_000);
+    await runButton.click();
+  }
+  await expect(proposeButton).toBeVisible({ timeout: 30_000 });
+}
+
 test.describe("six-context canonical fixture journey", () => {
   test("host plus five independent members reach one simulated receipt", async ({ browser }) => {
     test.setTimeout(180_000);
@@ -64,9 +82,8 @@ test.describe("six-context canonical fixture journey", () => {
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
       await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
-      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await runSolverUntilCandidate(hostPage);
       const proposeButton = hostPage.getByRole("button", { name: /propose candidate/i });
-      await expect(proposeButton).toBeVisible();
       await proposeButton.click();
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
 
@@ -122,7 +139,7 @@ test.describe("six-context canonical fixture journey", () => {
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
       await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
-      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
       for (const page of pages) {
@@ -152,7 +169,7 @@ test.describe("six-context canonical fixture journey", () => {
 
       await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
-      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
       for (const page of pages) {
