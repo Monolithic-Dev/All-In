@@ -17,6 +17,9 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
       await hostPage.getByLabel(/outing name/i).fill("Canary Privacy Dinner");
       await hostPage.getByLabel(/area/i).fill("Indiranagar, Bengaluru");
       await hostPage.getByLabel(/group size/i).fill("2");
+      await hostPage.getByRole("button", { name: /continue to consent/i }).click();
+      await hostPage.getByLabel(/everyone joining will be an adult/i).check();
+      await hostPage.getByLabel(/permission to coordinate/i).check();
       await hostPage.getByRole("button", { name: /create/i }).click();
       await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/, { timeout: 15_000 });
       await expect(hostPage.getByText("Gathering preferences")).toBeVisible({ timeout: 15_000 });
@@ -43,6 +46,7 @@ test.describe("Adversarial privacy & fragment security E2E", () => {
       const guestHash = await guestPage.evaluate(() => window.location.hash);
       expect(guestHash).toBe("");
 
+      await guestPage.getByLabel(/adult and I agree/i).check();
       await guestPage.getByRole("button", { name: /join outing/i }).click();
       await expect(guestPage).toHaveURL(new RegExp(`/o/${occasionId}$`), {
         timeout: 15_000,
