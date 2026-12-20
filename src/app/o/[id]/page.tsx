@@ -110,7 +110,13 @@ export default function OccasionPage() {
     }
     if (mResult.status === "fulfilled" && mResult.value.ok) {
       const payload = await mResult.value.json();
-      setMe(payload.data ?? payload);
+      const nextMe = (payload.data ?? payload) as MeView;
+      setMe(nextMe);
+      if (nextMe.input) {
+        setBudgetRupees(Math.round(nextMe.input.budgetPaise / 100));
+        setDietaryTag(nextMe.input.acceptedMealTypes.includes("VEGETARIAN") ? "veg" : "any");
+        setConstraintsSaved(true);
+      }
     }
 
     // These are secondary reads. A transient failure must not blank the
@@ -468,6 +474,8 @@ export default function OccasionPage() {
     );
   }
 
+  const isHost = me?.role === "HOST";
+
   return (
     <main className="app-shell flex min-h-screen max-w-5xl flex-col gap-6">
       {error && (
@@ -505,56 +513,26 @@ export default function OccasionPage() {
             <span className="text-xs font-medium text-[var(--muted)]">Updated securely for this group</span>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link
-              href={`/o/${occasionId}/discover`}
-              className="btn-secondary px-3 py-2 text-xs"
-            >
-              Discover venues
-            </Link>
-            <button
-              type="button"
-              onClick={handleIssueInvite}
-              disabled={busy || !me?.csrf}
-              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
-            >
-              Issue invite link
-            </button>
-            <button
-              type="button"
-              onClick={handleFreezeRoster}
-              disabled={busy || !me?.csrf}
-              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
-            >
-              Freeze roster
-            </button>
-            <button
-              type="button"
-              onClick={handleRegisterEvidence}
-              disabled={busy || !me?.csrf}
-              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
-            >
-              Register evidence
-            </button>
-            {shared.state === "STALE" && me?.role === "HOST" && (
-              <button
-                type="button"
-                onClick={handleRepair}
-                disabled={busy || !me?.csrf}
-                className="btn-danger px-3 py-2 text-xs disabled:opacity-50"
-              >
-                Start repair
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleSolve}
-              disabled={busy || !me?.csrf || !batchId}
-              className="btn-primary px-4 py-2 text-xs disabled:opacity-50"
-            >
-              Run the solver
-            </button>
-          </div>
+          {isHost ? (
+            <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-semibold uppercase tracking-[.12em] text-[var(--teal)]">Host actions</p><span className="text-xs text-[var(--muted)]">Only you can move the outing forward.</span></div>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {shared.state === "COLLECTING" && <button type="button" onClick={handleIssueInvite} disabled={busy || !me?.csrf} className="btn-secondary px-3 py-2 text-xs disabled:opacity-50">Issue invite link</button>}
+                {shared.state === "COLLECTING" && <button type="button" onClick={handleFreezeRoster} disabled={busy || !me?.csrf} className="btn-primary px-4 py-2 text-xs disabled:opacity-50">Freeze roster</button>}
+                {shared.state === "READY_TO_PLAN" && !batchId && <button type="button" onClick={handleRegisterEvidence} disabled={busy || !me?.csrf} className="btn-primary px-4 py-2 text-xs disabled:opacity-50">Register evidence</button>}
+                {batchId && shared.state === "READY_TO_PLAN" && <button type="button" onClick={handleSolve} disabled={busy || !me?.csrf} className="btn-primary px-4 py-2 text-xs disabled:opacity-50">Run the solver</button>}
+                {shared.state === "STALE" && <button type="button" onClick={handleRepair} disabled={busy || !me?.csrf} className="btn-danger px-3 py-2 text-xs disabled:opacity-50">Start repair</button>}
+                {(shared.state === "PLAN_PROPOSED" || shared.state === "READY_SIM") && <Link href={`/o/${occasionId}/plans`} className="btn-secondary px-3 py-2 text-xs">Review the plan</Link>}
+                {shared.state === "READY_SIM" && <button type="button" onClick={handleReceipt} disabled={busy || !me?.csrf || !ownProposal} className="btn-primary px-4 py-2 text-xs disabled:opacity-50">Issue simulated receipt</button>}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-4">
+              <p className="text-xs font-semibold uppercase tracking-[.12em] text-[var(--teal)]">Your next step</p>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Add your private constraints. The host can only see that you joined—not your budget, preferences, or assignment.</p>
+              <div className="mt-3 flex flex-wrap gap-3"><Link href={`/o/${occasionId}/me`} className="btn-primary px-3 py-2 text-xs">Open private constraints</Link><Link href={`/o/${occasionId}/privacy`} className="btn-ghost px-3 py-2 text-xs">Read the privacy boundary</Link></div>
+            </div>
+          )}
 
           {candidates.length > 0 && (
             <div className="mt-4 flex flex-col gap-2">
@@ -623,7 +601,7 @@ export default function OccasionPage() {
               <p className="mt-1 text-sm text-[var(--muted)]">Review the source before loading it into the planner.</p>
             </div>
             <span className="status-pill px-3 py-1.5">
-              {evidencePreview.status === "connected" ? "Swiggy MCP · read-only" : "Illustrative evidence"}
+              {evidencePreview.status === "connected" ? "Connected source · read-only" : "Demo evidence"}
             </span>
           </div>
           {evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (

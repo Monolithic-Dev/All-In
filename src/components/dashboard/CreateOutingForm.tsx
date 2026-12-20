@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { ArrowRight, MapPin, Plus, Users } from "lucide-react";
+import { ArrowRight, MapPinLine, Plus, UsersThree } from "@phosphor-icons/react";
 
 interface CreateOutingFormProps {
   title: string;
@@ -29,7 +29,7 @@ export function CreateOutingForm({
       <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
         <div>
           <div className="flex items-center gap-2 text-base font-semibold text-[var(--ink)]">
-            <Plus className="h-4 w-4 text-[var(--teal)]" aria-hidden="true" />
+            <Plus size={17} weight="bold" className="text-[var(--teal)]" aria-hidden="true" />
             Create an outing
           </div>
           <p className="mt-1 text-xs text-[var(--muted)]">
@@ -58,7 +58,7 @@ export function CreateOutingForm({
           Area
           <span className="font-normal text-[var(--muted)]">Where should the group meet?</span>
           <span className="relative">
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
+            <MapPinLine size={17} weight="duotone" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
             <input
               type="text"
               required
@@ -73,7 +73,7 @@ export function CreateOutingForm({
           Group size
           <span className="font-normal text-[var(--muted)]">Include yourself (2-12)</span>
           <span className="relative">
-            <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
+            <UsersThree size={17} weight="duotone" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
             <input
               type="number"
               min={2}
@@ -89,7 +89,7 @@ export function CreateOutingForm({
 
       <button type="submit" disabled={busy} className="btn-primary mt-7 w-full px-4 py-3.5">
         {busy ? "Creating..." : "Create private outing"}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <ArrowRight size={17} weight="bold" aria-hidden="true" />
       </button>
       <p className="mt-4 text-center text-[11px] leading-5 text-[var(--muted)]">
         Private inputs remain private. No booking or payment is made here.

@@ -15,7 +15,8 @@
 }
 
 :root {
-  --font-sans: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+  --font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Manrope", "Avenir Next", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --ivory: #f7f4ee;
   --surface: #fffcf7;
@@ -23,12 +24,15 @@
   --ink: #171927;
   --muted: #696d79;
   --line: #ded8ce;
-  --plum: #2b1e42;
+  --line-strong: #c8c1b4;
+  --plum: #342844;
   --teal: #0e6b66;
   --forest: #1d1730;
   --coral: #efa64d;
   --apricot: var(--coral);
   --apricot-soft: #fff0d5;
+  --primary: #342844;
+  --primary-contrast: #fffaf1;
   --success: #167764;
   --danger: #b23d4d;
   --hero-start: #2b1e42;
@@ -45,12 +49,15 @@ html.dark {
   --ink: #f7f2e9;
   --muted: #b8b4c2;
   --line: rgba(239, 234, 224, 0.17);
+  --line-strong: rgba(239, 234, 224, 0.3);
   --plum: #c9a9ed;
   --teal: #79d7c3;
   --forest: #211633;
   --coral: #f2b65e;
   --apricot: var(--coral);
   --apricot-soft: rgba(242, 182, 94, 0.16);
+  --primary: #d9b9f6;
+  --primary-contrast: #17131f;
   --success: #86dfc3;
   --danger: #ff9da6;
   --hero-start: #251736;

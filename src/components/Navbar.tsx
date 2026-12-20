@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, LogIn, LogOut, Plug, User } from "lucide-react";
+import { Plug, SignIn, SignOut, SquaresFour, UserCircle } from "@phosphor-icons/react";
 import { ThemeToggle } from "./ThemeToggle";
 import { BrandMark } from "./BrandMark";
 
 const NAV_LINKS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/integrations", label: "Swiggy MCP", icon: Plug },
-  { href: "/profile", label: "Profile", icon: User },
+  { href: "/dashboard", label: "Dashboard", icon: SquaresFour },
+  { href: "/integrations", label: "Evidence", icon: Plug },
+  { href: "/profile", label: "Profile", icon: UserCircle },
 ];
 
 export function Navbar() {
@@ -72,7 +72,7 @@ export function Navbar() {
           <span className="brand-mark overflow-hidden"><BrandMark /></span>
           <span className="wordmark">AllIn</span>
           <span className="hidden border-l border-[var(--line)] pl-3 text-xs font-medium text-[var(--muted)] sm:inline-block">
-            Private planning
+            Private group planning
           </span>
         </Link>
 
@@ -88,7 +88,7 @@ export function Navbar() {
                 data-active={active}
                 className="nav-link flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm"
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon size={17} weight="duotone" aria-hidden="true" />
                 <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
@@ -105,7 +105,7 @@ export function Navbar() {
               title={`Signed in as ${account.email}`}
               className="btn-secondary ml-1 px-3 py-2 text-xs sm:px-3.5 sm:text-sm disabled:opacity-50"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <SignOut size={17} weight="duotone" aria-hidden="true" />
               <span className="hidden sm:inline">{loggingOut ? "Signing out…" : "Sign out"}</span>
             </button>
           ) : !accountLoading ? (
@@ -114,7 +114,7 @@ export function Navbar() {
               aria-label="Sign in"
               className="btn-primary ml-1 px-3 py-2 text-xs sm:px-3.5 sm:text-sm"
             >
-              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <SignIn size={17} weight="duotone" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </Link>
           ) : (

@@ -22,6 +22,7 @@
     "benchmark:solver": "tsx scripts/benchmark-solver.ts"
   },
   "dependencies": {
+    "@phosphor-icons/react": "2.1.7",
     "drizzle-orm": "0.41.0",
     "framer-motion": "15.0.3",
     "lucide-react": "0.479.0",
