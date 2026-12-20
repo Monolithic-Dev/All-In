@@ -6,10 +6,17 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  # Use the same key for a branch push and its pull request so a developer
+  # never pays for two identical verification runs at the same time.
+  group: allin-ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     # Playwright 1.51.1 does not support the moving ubuntu-latest (26.04) image.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine

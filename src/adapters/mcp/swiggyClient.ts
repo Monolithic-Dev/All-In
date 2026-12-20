@@ -1,9 +1,11 @@
-import { classifyMcpHttpStatus, normalizeMcpResponse } from "./normalize";
+import {
+  classifyMcpHttpStatus,
+  McpProtocolError,
+  parseMcpPayload,
+} from "./normalize";
 
-type JsonRpcResponse = {
-  result?: { serverInfo?: unknown; capabilities?: unknown; tools?: unknown[] };
-  error?: { code?: number; message?: string };
-};
+const MCP_TIMEOUT_MS = 10_000;
+const MAX_READ_ATTEMPTS = 2;
 
 export const DINEOUT_READ_ALLOWLIST: ReadonlySet<string> = new Set([
   "search_restaurants_dineout",
@@ -11,10 +13,7 @@ export const DINEOUT_READ_ALLOWLIST: ReadonlySet<string> = new Set([
   "get_available_slots",
 ]);
 
-/**
- * Throws if an MCP tool name is outside the exact 3-tool Dineout read-only allowlist.
- * Prevents accidental invocation of write tools or non-Dineout endpoints.
- */
+/** Throws if a tool is outside the exact read-only Dineout allowlist. */
 export function assertReadToolAllowed(name: string): void {
   if (!DINEOUT_READ_ALLOWLIST.has(name)) {
     throw new Error(`MCP tool "${name}" is not permitted by the read-only allowlist.`);
@@ -28,7 +27,38 @@ function getConfig(accessToken?: string) {
   return { url, token };
 }
 
-async function rpc(
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+/** Reads either JSON MCP responses or the final JSON event from SSE transport. */
+function parseEventStream(payload: string) {
+  const events = payload
+    .split(/\r?\n\r?\n/)
+    .flatMap((event) => {
+      const data = event
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trim())
+        .join("\n");
+      return data && data !== "[DONE]" ? [data] : [];
+    });
+  const last = events.at(-1);
+  if (!last) {
+    throw new McpProtocolError("MCP event stream was empty.", "MCP_SCHEMA_ERROR");
+  }
+  return parseMcpPayload(last);
+}
+
+async function readMcpResponse(response: Response) {
+  const payload = await response.text();
+  const contentType = response.headers.get("content-type") ?? "";
+  return contentType.includes("text/event-stream")
+    ? parseEventStream(payload)
+    : parseMcpPayload(payload);
+}
+
+async function rpcOnce(
   url: string,
   token: string,
   id: number,
@@ -36,7 +66,7 @@ async function rpc(
   params: Record<string, unknown> = {},
 ) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  const timeout = setTimeout(() => controller.abort(), MCP_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -53,20 +83,53 @@ async function rpc(
     if (!response.ok) {
       throw classifyMcpHttpStatus(response.status, response.headers.get("retry-after"));
     }
-    const body = (await response.json()) as JsonRpcResponse;
-    return normalizeMcpResponse(body) as {
-      serverInfo?: unknown;
-      capabilities?: unknown;
-      tools?: unknown[];
-    };
+    return readMcpResponse(response);
+  } catch (error) {
+    if (error instanceof McpProtocolError) throw error;
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new McpProtocolError("MCP request timed out.", "MCP_TIMEOUT", {
+        retryable: true,
+      });
+    }
+    throw new McpProtocolError("MCP network request failed.", "MCP_NETWORK_ERROR", {
+      retryable: true,
+    });
   } finally {
     clearTimeout(timeout);
   }
 }
 
+async function rpc(
+  url: string,
+  token: string,
+  id: number,
+  method: string,
+  params: Record<string, unknown> = {},
+) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < MAX_READ_ATTEMPTS; attempt += 1) {
+    try {
+      return await rpcOnce(url, token, id, method, params);
+    } catch (error) {
+      lastError = error;
+      if (
+        !(error instanceof McpProtocolError) ||
+        !error.retryable ||
+        attempt === MAX_READ_ATTEMPTS - 1
+      ) {
+        throw error;
+      }
+      await sleep(100 + attempt * 100);
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new McpProtocolError("MCP request failed.");
+}
+
 async function notify(url: string, token: string, method: string) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  const timeout = setTimeout(() => controller.abort(), MCP_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -83,6 +146,12 @@ async function notify(url: string, token: string, method: string) {
     if (!response.ok) {
       throw classifyMcpHttpStatus(response.status, response.headers.get("retry-after"));
     }
+  } catch (error) {
+    if (error instanceof McpProtocolError) throw error;
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new McpProtocolError("MCP notification timed out.", "MCP_TIMEOUT");
+    }
+    throw new McpProtocolError("MCP notification failed.", "MCP_NETWORK_ERROR");
   } finally {
     clearTimeout(timeout);
   }
@@ -114,6 +183,19 @@ export async function probeSwiggyMcp(accessToken?: string) {
   await notify(config.url, config.token, "notifications/initialized");
   const listed = await rpc(config.url, config.token, 3, "tools/list");
   const tools = Array.isArray(listed.tools) ? listed.tools : [];
+  const names = new Set(
+    tools
+      .map((tool) => (tool as { name?: unknown }).name)
+      .filter((name): name is string => typeof name === "string"),
+  );
+  const missing = Array.from(DINEOUT_READ_ALLOWLIST).filter((name) => !names.has(name));
+  if (missing.length > 0) {
+    throw new McpProtocolError(
+      `MCP tool list is missing an allowlisted read tool: ${missing.join(", ")}.`,
+      "MCP_TOOL_LIST_INCOMPLETE",
+    );
+  }
+
   return {
     configured: true as const,
     serverInfo: initialized.serverInfo,

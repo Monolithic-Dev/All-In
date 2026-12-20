@@ -5,9 +5,88 @@ import { getDb } from "../db";
 import { userAccount } from "../db/schema";
 import { getEnv } from "../env";
 import { AppError } from "./response";
-import { getSupabaseUser, SUPABASE_ACCESS_COOKIE } from "../auth/supabase";
+import {
+  getSupabaseUser,
+  SUPABASE_ACCESS_COOKIE,
+  type SupabaseUser,
+} from "../auth/supabase";
 
 export const USER_COOKIE_NAME = "allin_user";
+const SUPABASE_MANAGED_PASSWORD_HASH = "supabase-managed";
+
+/**
+ * Mirrors a Supabase Auth identity into the local profile table.
+ *
+ * Occasion membership remains intentionally separate from account login, but
+ * profile defaults need a durable local row for Google users. The sentinel
+ * password can never pass `verifyPassword`, so a Supabase-managed account
+ * cannot accidentally be used as a password account.
+ */
+export async function syncSupabaseUserAccount(supabaseUser: SupabaseUser) {
+  if (!supabaseUser.id || !supabaseUser.email) {
+    throw new AppError(401, "UNAUTHORIZED", "Supabase did not return a usable account.");
+  }
+
+  const email = supabaseUser.email.toLowerCase();
+  const displayName =
+    supabaseUser.user_metadata?.full_name ??
+    supabaseUser.user_metadata?.name ??
+    email.split("@")[0] ??
+    "AllIn member";
+  const db = getDb();
+  const existingById = await db
+    .select({ id: userAccount.id })
+    .from(userAccount)
+    .where(eq(userAccount.id, supabaseUser.id))
+    .limit(1);
+
+  if (existingById.length > 0) {
+    await db
+      .update(userAccount)
+      .set({ email, displayName, updatedAt: new Date() })
+      .where(eq(userAccount.id, supabaseUser.id));
+  } else {
+    const existingByEmail = await db
+      .select({ id: userAccount.id })
+      .from(userAccount)
+      .where(eq(userAccount.email, email))
+      .limit(1);
+
+    const existingEmailId = existingByEmail[0]?.id;
+    if (existingEmailId) {
+      await db
+        .update(userAccount)
+        .set({ id: supabaseUser.id, displayName, updatedAt: new Date() })
+        .where(eq(userAccount.id, existingEmailId));
+    } else {
+      await db.insert(userAccount).values({
+        id: supabaseUser.id,
+        email,
+        displayName,
+        passwordHash: SUPABASE_MANAGED_PASSWORD_HASH,
+      });
+    }
+  }
+
+  const [account] = await db
+    .select({
+      id: userAccount.id,
+      email: userAccount.email,
+      displayName: userAccount.displayName,
+      defaultArea: userAccount.defaultArea,
+      defaultBudgetPaise: userAccount.defaultBudgetPaise,
+      dietaryPreferences: userAccount.dietaryPreferences,
+      createdAt: userAccount.createdAt,
+    })
+    .from(userAccount)
+    .where(eq(userAccount.id, supabaseUser.id))
+    .limit(1);
+
+  if (!account) {
+    throw new AppError(500, "AUTH_SYNC_FAILED", "Could not synchronize the account profile.");
+  }
+  return account;
+}
 
 export function signUserCookie(userId: string): string {
   const env = getEnv();
@@ -36,20 +115,7 @@ export async function requireUser() {
   if (supabaseToken) {
     const supabaseUser = await getSupabaseUser(supabaseToken);
     if (supabaseUser) {
-      const displayName =
-        supabaseUser.user_metadata?.full_name ??
-        supabaseUser.user_metadata?.name ??
-        supabaseUser.email?.split("@")[0] ??
-        "AllIn member";
-      return {
-        id: supabaseUser.id,
-        email: supabaseUser.email ?? "",
-        displayName,
-        defaultArea: "Indiranagar, Bengaluru",
-        defaultBudgetPaise: 60000,
-        dietaryPreferences: [],
-        createdAt: new Date(),
-      };
+      return syncSupabaseUserAccount(supabaseUser);
     }
   }
   const raw = cookieStore.get(USER_COOKIE_NAME)?.value;

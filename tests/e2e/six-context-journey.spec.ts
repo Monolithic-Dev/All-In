@@ -31,6 +31,36 @@ async function joinMember(browser: Browser, inviteCode: string) {
   return { context, page };
 }
 
+async function runSolverUntilCandidate(page: Page) {
+  const runButton = page.getByRole("button", { name: /run.*solver/i });
+  const proposeButton = page.getByRole("button", { name: /propose candidate/i });
+
+  // The domain intentionally rate-limits a distinct solve snapshot for 60s.
+  // A repair creates a new snapshot, so this rehearsal waits for the explicit
+  // message after the request completes and retries the same user action once.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await runButton.click();
+    try {
+      await expect(proposeButton).toBeVisible({ timeout: 10_000 });
+      return;
+    } catch (error) {
+      // The cooldown is rendered as page status copy, not consistently as a
+      // role=alert node across the fixture and production layouts.
+      const bodyText = await page.locator("body").innerText();
+      const message = bodyText.match(/Please wait \d+ seconds? before running the solver again\./i)?.[0] ?? "";
+      const seconds = Number(message.match(/(\d+) seconds?/i)?.[1] ?? NaN);
+      if (!Number.isFinite(seconds)) {
+        throw new Error(
+          `Solver returned no candidate and no retry window. Message: ${message || "none"}. Body: ${bodyText}`,
+          { cause: error },
+        );
+      }
+      await page.waitForTimeout((seconds + 1) * 1_000);
+    }
+  }
+  await expect(proposeButton).toBeVisible({ timeout: 10_000 });
+}
+
 test.describe("six-context canonical fixture journey", () => {
   test("host plus five independent members reach one simulated receipt", async ({ browser }) => {
     test.setTimeout(180_000);
@@ -64,9 +94,8 @@ test.describe("six-context canonical fixture journey", () => {
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
       await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
-      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await runSolverUntilCandidate(hostPage);
       const proposeButton = hostPage.getByRole("button", { name: /propose candidate/i });
-      await expect(proposeButton).toBeVisible();
       await proposeButton.click();
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
 
@@ -122,12 +151,17 @@ test.describe("six-context canonical fixture journey", () => {
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
       await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
-      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
       for (const page of pages) {
         await page.reload();
-        await page.getByRole("button", { name: /accept plan/i }).click();
+        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        const acceptButton = page.getByRole("button", { name: /accept plan/i });
+        await expect(acceptButton).toBeEnabled();
+        await acceptButton.scrollIntoViewIfNeeded();
+        await acceptButton.click();
+        await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
       }
       await hostPage.reload();
       await expect(hostPage.getByText("READY_SIM")).toBeVisible();
@@ -147,12 +181,17 @@ test.describe("six-context canonical fixture journey", () => {
 
       await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
-      await hostPage.getByRole("button", { name: /run.*solver/i }).click();
+      await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
       for (const page of pages) {
         await page.reload();
-        await page.getByRole("button", { name: /accept plan/i }).click();
+        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        const acceptButton = page.getByRole("button", { name: /accept plan/i });
+        await expect(acceptButton).toBeEnabled();
+        await acceptButton.scrollIntoViewIfNeeded();
+        await acceptButton.click();
+        await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
       }
       await hostPage.reload();
       await expect(hostPage.getByText("READY_SIM")).toBeVisible();

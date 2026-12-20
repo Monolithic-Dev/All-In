@@ -1,5 +1,55 @@
 import Link from "next/link";
+import { ArrowLeft, Sparkles } from "lucide-react";
+import { ModeBanner } from "@/components/ModeBanner";
 
-export function JourneyStateCard({ title, eyebrow, children, back }: { title: string; eyebrow: string; children: React.ReactNode; back: string }) {
-  return <main className="mx-auto max-w-3xl px-6 py-12"><Link href={back} className="text-sm text-amber-600">← Back to outing</Link><section className="mt-8 rounded-3xl border border-black/10 bg-white p-8 shadow-sm dark:border-white/10 dark:bg-zinc-900"><p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">{eyebrow}</p><h1 className="mt-3 text-3xl font-bold text-zinc-900 dark:text-white">{title}</h1><div className="mt-6 text-sm leading-7 text-zinc-600 dark:text-zinc-300">{children}</div></section></main>;
+interface JourneyStateCardProps {
+  title: string;
+  eyebrow: string;
+  children: React.ReactNode;
+  back: string;
+  mode?: "FIXTURE" | "LIVE_READ_ONLY";
+}
+
+/** Shared shell for secondary occasion screens and their provenance boundary. */
+export function JourneyStateCard({
+  title,
+  eyebrow,
+  children,
+  back,
+  mode = "FIXTURE",
+}: JourneyStateCardProps) {
+  return (
+    <main className="app-shell max-w-4xl py-10 sm:py-14">
+      <ModeBanner mode={mode} />
+      <Link
+        href={back}
+        className="btn-ghost mt-6 inline-flex w-fit items-center gap-2 px-3 py-2 text-sm"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to outing
+      </Link>
+
+      <section className="surface mt-5 overflow-hidden p-6 sm:p-9">
+        <div className="flex flex-wrap items-start justify-between gap-5 border-b border-white/10 pb-6">
+          <div>
+            <p className="eyebrow">{eyebrow}</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
+              {title}
+            </h1>
+          </div>
+          <span className="status-pill px-3 py-1.5">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Private workspace
+          </span>
+        </div>
+
+        <div className="mt-7 text-sm leading-7 text-zinc-300">{children}</div>
+
+        <p className="mt-8 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-500">
+          AllIn is read-only in fixture mode. It never books a table, charges a
+          payment method, or sends an external provider write.
+        </p>
+      </section>
+    </main>
+  );
 }

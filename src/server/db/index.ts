@@ -4,12 +4,62 @@
  * in `/readyz`; never import in client components or pure planning modules.
  */
 import { drizzle } from "drizzle-orm/postgres-js";
+import dns from "node:dns/promises";
+import net from "node:net";
 import postgres from "postgres";
 import { getEnv, type Env } from "../env";
 import * as schema from "./schema";
 
 let clientInstance: ReturnType<typeof postgres> | null = null;
 let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
+
+/**
+ * Creates a Postgres socket after explicit A/AAAA resolution.
+ * Some Supabase direct database hosts are IPv6-only and Node's default
+ * getaddrinfo path can report ENOTFOUND on Windows even when AAAA resolution
+ * and IPv6 connectivity are available. We resolve both families explicitly,
+ * prefer IPv4 when present, and retain the original hostname for TLS SNI.
+ */
+async function createResolvedSocket(options: {
+  host: string[];
+  port: number[];
+}) {
+  const hostname = options.host[0] ?? "localhost";
+  const port = options.port[0] ?? 5432;
+  const literalFamily = net.isIP(hostname);
+  let address = hostname;
+  let family = literalFamily;
+
+  if (!literalFamily) {
+    const [ipv4, ipv6] = await Promise.allSettled([
+      dns.resolve4(hostname),
+      dns.resolve6(hostname),
+    ]);
+    const ipv4Address = ipv4.status === "fulfilled" ? ipv4.value[0] : undefined;
+    const ipv6Address = ipv6.status === "fulfilled" ? ipv6.value[0] : undefined;
+    address = ipv4Address ?? ipv6Address ?? hostname;
+    family = ipv4Address ? 4 : ipv6Address ? 6 : 0;
+  }
+
+  const socket = new net.Socket();
+  await new Promise<void>((resolve, reject) => {
+    const onError = (error: Error) => {
+      socket.removeListener("connect", onConnect);
+      reject(error);
+    };
+    const onConnect = () => {
+      socket.removeListener("error", onError);
+      resolve();
+    };
+    socket.once("error", onError);
+    socket.once("connect", onConnect);
+    socket.connect({ host: address, port, ...(family ? { family } : {}) });
+  });
+  const postgresSocket = socket as net.Socket & { host: string; port: number };
+  postgresSocket.host = hostname;
+  postgresSocket.port = port;
+  return postgresSocket;
+}
 
 /**
  * Builds bounded PostgreSQL connection pool and session timeout options.
@@ -25,6 +75,7 @@ export function getDbClientOptions(env: Env) {
       lock_timeout: 2000,
       statement_timeout: 5000,
     },
+    socket: createResolvedSocket,
   } as const;
 }
 

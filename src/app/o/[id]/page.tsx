@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { motion } from "framer-motion";
 
 interface SharedView {
   occasionId: string;
@@ -81,43 +82,55 @@ export default function OccasionPage() {
   const [receiptRef, setReceiptRef] = useState<string | null>(null);
   const [budgetRupees, setBudgetRupees] = useState(600);
   const [dietaryTag, setDietaryTag] = useState("veg");
+  const [constraintsSaved, setConstraintsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    try {
-      const [sRes, mRes, pRes, rRes] = await Promise.all([
-        fetch(`/api/v1/occasions/${occasionId}`),
-        fetch(`/api/v1/occasions/${occasionId}/me`),
-        fetch(`/api/v1/occasions/${occasionId}/proposal/me`),
-        fetch(`/api/v1/occasions/${occasionId}/receipt`),
-      ]);
-      let sharedData: SharedView | null = null;
-      if (sRes.ok) {
-        const payload = await sRes.json();
-        sharedData = (payload.data ?? payload) as SharedView;
-        setShared(sharedData);
-      }
-      if (mRes.ok) {
-        const payload = await mRes.json();
-        setMe(payload.data ?? payload);
-      }
-      if (pRes.ok) {
-        const payload = await pRes.json();
-        setOwnProposal(payload.data ?? null);
-      }
-      if (rRes.ok) {
-        const payload = await rRes.json();
-        const rec = payload.data ?? null;
-        if (rec?.reference) setReceiptRef(rec.reference);
-      }
-      if (sharedData) {
+    const [sResult, mResult] = await Promise.allSettled([
+      fetch(`/api/v1/occasions/${occasionId}`),
+      fetch(`/api/v1/occasions/${occasionId}/me`),
+    ]);
+
+    let sharedData: SharedView | null = null;
+    if (sResult.status === "fulfilled" && sResult.value.ok) {
+      const payload = await sResult.value.json();
+      sharedData = (payload.data ?? payload) as SharedView;
+      setShared((current) =>
+        !current || sharedData!.rev >= current.rev ? sharedData : current,
+      );
+    }
+    if (mResult.status === "fulfilled" && mResult.value.ok) {
+      const payload = await mResult.value.json();
+      setMe(payload.data ?? payload);
+    }
+
+    // These are secondary reads. A transient failure must not blank the
+    // primary occasion workspace or prevent private constraints from loading.
+    const [pResult, rResult] = await Promise.allSettled([
+      fetch(`/api/v1/occasions/${occasionId}/proposal/me`),
+      fetch(`/api/v1/occasions/${occasionId}/receipt`),
+    ]);
+    if (pResult.status === "fulfilled" && pResult.value.ok) {
+      const payload = await pResult.value.json();
+      setOwnProposal(payload.data ?? null);
+    }
+    if (rResult.status === "fulfilled" && rResult.value.ok) {
+      const payload = await rResult.value.json();
+      const rec = payload.data ?? null;
+      if (rec?.reference) setReceiptRef(rec.reference);
+    }
+    if (sharedData) {
+      try {
         const evidenceRes = await fetch(
           `/api/v1/mcp/status?area=${encodeURIComponent(sharedData.areaLabel)}`,
         );
         if (evidenceRes.ok) setEvidencePreview(await evidenceRes.json());
+      } catch {
+        // MCP status is advisory; keep the occasion usable when it is slow.
       }
-    } catch {
+    }
+    if (!sharedData && sResult.status === "rejected") {
       setError("Failed to load occasion state.");
     }
   }, [occasionId]);
@@ -168,7 +181,13 @@ export default function OccasionPage() {
         setError(payload.error?.message ?? "Could not freeze roster.");
         return;
       }
-      await refresh();
+      // Apply the authoritative mutation response immediately. An initial
+      // page-load GET may still be in flight and must not overwrite this newer
+      // READY_TO_PLAN state with stale COLLECTING data.
+      const frozen = (payload.data ?? payload) as SharedView;
+      setShared((current) =>
+        !current || frozen.rev >= current.rev ? frozen : current,
+      );
     } finally {
       setBusy(false);
     }
@@ -209,6 +228,7 @@ export default function OccasionPage() {
         setError(data.error?.message ?? "Could not save constraints.");
         return;
       }
+      setConstraintsSaved(true);
       await refresh();
     } finally {
       setBusy(false);
@@ -324,6 +344,14 @@ export default function OccasionPage() {
         setError(payload.error?.message ?? "Proposal failed.");
         return;
       }
+      const proposal = payload.data ?? payload;
+      // Keep the mutation response authoritative; a stale bootstrap/read
+      // request must not put the workspace back into READY_TO_PLAN.
+      setShared((current) =>
+        current
+          ? { ...current, state: proposal.state, rev: proposal.rev }
+          : current,
+      );
       await refresh();
     } finally {
       setBusy(false);
@@ -351,8 +379,13 @@ export default function OccasionPage() {
         setError(data.error?.message ?? "Consent failed.");
         return;
       }
-      setOwnProposal((prev) => (prev ? { ...prev, decision } : prev));
-      await refresh();
+      const result = data.data ?? data;
+      setOwnProposal((prev) => (prev ? { ...prev, decision: result.decision } : prev));
+      setShared((current) =>
+        current && result.rev >= current.rev
+          ? { ...current, state: result.state, rev: result.rev }
+          : current,
+      );
     } finally {
       setBusy(false);
     }
@@ -389,8 +422,8 @@ export default function OccasionPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 px-6 py-12">
-      <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-300">
+    <main className="app-shell flex min-h-screen max-w-5xl flex-col gap-6">
+      <div className="surface-muted flex items-center justify-between px-4 py-3 text-xs font-semibold text-amber-700 dark:text-amber-200">
         <span>FIXTURE MODE — Synthetic evidence only. No external writes.</span>
         <span>Rev {shared?.rev ?? "-"}</span>
       </div>
@@ -398,14 +431,20 @@ export default function OccasionPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+          className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-600 dark:text-red-200"
         >
           {error}
         </div>
       )}
 
       {shared && (
-        <section className="rounded-2xl border border-stone-800 bg-stone-900/60 p-6">
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="surface p-6 sm:p-7"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-stone-50">
@@ -416,7 +455,7 @@ export default function OccasionPage() {
                 members · private inputs stay hidden
               </p>
             </div>
-            <span className="rounded-full border border-stone-700 bg-stone-800 px-3 py-1 text-xs font-semibold text-amber-300">
+            <span className="status-pill px-3 py-1.5">
               {shared.state}
             </span>
           </div>
@@ -424,7 +463,7 @@ export default function OccasionPage() {
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
               href={`/o/${occasionId}/discover`}
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300"
+              className="btn-secondary px-3 py-2 text-xs"
             >
               Discover venues
             </Link>
@@ -432,7 +471,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleIssueInvite}
               disabled={busy || !me?.csrf}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
+              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
               Issue Invite Link
             </button>
@@ -440,7 +479,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleFreezeRoster}
               disabled={busy || !me?.csrf}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
+              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
               Freeze Roster
             </button>
@@ -448,7 +487,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleRegisterEvidence}
               disabled={busy || !me?.csrf}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
+              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
               Register Fixture Evidence
             </button>
@@ -457,7 +496,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={handleRepair}
                 disabled={busy || !me?.csrf}
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/20 dark:text-red-200 disabled:opacity-50"
+                className="btn-danger px-3 py-2 text-xs disabled:opacity-50"
               >
                 Start Repair
               </button>
@@ -466,7 +505,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleSolve}
               disabled={busy || !me?.csrf || !batchId}
-              className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+              className="btn-primary px-4 py-2 text-xs disabled:opacity-50"
             >
               Run Deterministic Solver
             </button>
@@ -489,7 +528,7 @@ export default function OccasionPage() {
                     type="button"
                     onClick={() => handlePropose(cand.candidateId)}
                     disabled={busy || !me?.csrf}
-                    className="rounded bg-amber-500 px-3 py-1 font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+                    className="btn-primary rounded-lg px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Propose Candidate
                   </button>
@@ -499,7 +538,7 @@ export default function OccasionPage() {
           )}
 
           {inviteToken && (
-            <div className="mt-4 rounded-lg border border-stone-700 bg-stone-950 p-3 text-xs text-stone-300">
+            <div className="surface-muted mt-4 p-3 text-xs text-stone-300">
               Invite Token:{" "}
               <code className="select-all text-amber-300">{inviteToken}</code>
             </div>
@@ -509,11 +548,17 @@ export default function OccasionPage() {
               Evidence batch ready
             </p>
           )}
-        </section>
+        </motion.section>
       )}
 
       {evidencePreview && (
-        <section className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6">
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
+          className="surface border-amber-500/25 p-6"
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-500">Evidence preview</p>
@@ -533,17 +578,31 @@ export default function OccasionPage() {
               <p className="font-mono text-sm font-semibold text-amber-600 dark:text-amber-400">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
             </div>
           ))}
-        </section>
+        </motion.section>
       )}
 
-      <section className="grid gap-6 md:grid-cols-2">
+      <motion.section
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
+        className="grid gap-6 md:grid-cols-2"
+      >
         <form
           onSubmit={handleSaveConstraints}
-          className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6"
+          className="surface flex flex-col gap-4 p-6"
         >
-          <h2 className="text-lg font-semibold text-stone-100">
-            My Private Constraints
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-stone-100">
+              My Private Constraints
+            </h2>
+            <Link
+              href={`/o/${occasionId}/me`}
+              className="text-xs font-semibold text-amber-300 underline-offset-4 hover:underline"
+            >
+              Open private settings
+            </Link>
+          </div>
           <label className="flex flex-col gap-1 text-sm text-stone-300">
             Max Budget (INR)
             <input
@@ -552,7 +611,7 @@ export default function OccasionPage() {
               max={10000}
               value={budgetRupees}
               onChange={(e) => setBudgetRupees(Number(e.target.value))}
-              className="rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm text-stone-300">
@@ -561,27 +620,27 @@ export default function OccasionPage() {
               type="text"
               value={dietaryTag}
               onChange={(e) => setDietaryTag(e.target.value)}
-              className="rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={busy || !me?.csrf}
-            className="rounded-lg bg-stone-100 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-white disabled:opacity-50"
+            className="btn-secondary w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
             Save Private Constraints
           </button>
-          {me?.input && (
+          {(constraintsSaved || me?.input) && (
             <p className="text-xs text-emerald-400">Constraints saved</p>
           )}
         </form>
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6">
+        <div className="surface flex flex-col gap-4 p-6">
           <h2 className="text-lg font-semibold text-stone-100">
             My Proposal & Consent
           </h2>
           {ownProposal ? (
-            <div className="rounded-lg border border-stone-700 bg-stone-950 p-4 text-sm text-stone-200">
+            <div className="surface-muted p-4 text-sm text-stone-200">
               <p className="font-medium text-amber-300">
                 {ownProposal.venueLabel}
               </p>
@@ -607,7 +666,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={() => handleConsent("ACCEPT")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="relative z-10 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-emerald-400 disabled:opacity-50"
+                className="btn-primary relative z-10 border-emerald-300/40 bg-emerald-400 px-4 py-2 text-xs disabled:opacity-50"
               >
                 Accept Plan (Rev {shared.rev})
               </button>
@@ -615,7 +674,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={() => handleConsent("DECLINE")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="relative z-10 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 disabled:opacity-50"
+                className="btn-danger relative z-10 px-4 py-2 text-xs disabled:opacity-50"
               >
                 Decline
               </button>
@@ -624,7 +683,7 @@ export default function OccasionPage() {
                   type="button"
                   onClick={handleReceipt}
                   disabled={busy || !me?.csrf || !ownProposal}
-                  className="relative z-10 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+                  className="btn-primary relative z-10 px-4 py-2 text-xs disabled:opacity-50"
                 >
                   Issue Simulated Receipt
                 </button>
@@ -639,7 +698,7 @@ export default function OccasionPage() {
             </div>
           )}
         </div>
-      </section>
+      </motion.section>
     </main>
   );
 }

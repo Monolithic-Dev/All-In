@@ -29,7 +29,7 @@ describe("Host-only MCP discovery endpoints", () => {
     const searchRes = await searchRoute.POST(
       new Request(`http://localhost:3000/api/v1/occasions/${OCCASION_ID}/discovery/search`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
         body: JSON.stringify({ query: "veg" }),
       }),
       { params: Promise.resolve({ id: OCCASION_ID }) },
@@ -39,7 +39,7 @@ describe("Host-only MCP discovery endpoints", () => {
     const detailsRes = await detailsRoute.POST(
       new Request(`http://localhost:3000/api/v1/occasions/${OCCASION_ID}/discovery/details`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
         body: JSON.stringify({ restaurantId: "a" }),
       }),
       { params: Promise.resolve({ id: OCCASION_ID }) },
@@ -49,7 +49,7 @@ describe("Host-only MCP discovery endpoints", () => {
     const slotsRes = await slotsRoute.POST(
       new Request(`http://localhost:3000/api/v1/occasions/${OCCASION_ID}/discovery/slots`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
         body: JSON.stringify({
           restaurantId: "a",
           startIso: "2026-12-19T07:00:00.000Z",
@@ -82,7 +82,7 @@ describe("Host-only MCP discovery endpoints", () => {
     const searchRes = await searchRoute.POST(
       new Request(`http://localhost:3000/api/v1/occasions/${OCCASION_ID}/discovery/search`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
         body: JSON.stringify({ query: "" }),
       }),
       { params: Promise.resolve({ id: OCCASION_ID }) },
@@ -96,7 +96,7 @@ describe("Host-only MCP discovery endpoints", () => {
     const detailsRes = await detailsRoute.POST(
       new Request(`http://localhost:3000/api/v1/occasions/${OCCASION_ID}/discovery/details`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
         body: JSON.stringify({ restaurantId: "a" }),
       }),
       { params: Promise.resolve({ id: OCCASION_ID }) },
@@ -110,7 +110,7 @@ describe("Host-only MCP discovery endpoints", () => {
     const slotsRes = await slotsRoute.POST(
       new Request(`http://localhost:3000/api/v1/occasions/${OCCASION_ID}/discovery/slots`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", host: "localhost:3000" },
         body: JSON.stringify({
           restaurantId: "a",
           startIso: "2026-12-19T07:00:00.000Z",

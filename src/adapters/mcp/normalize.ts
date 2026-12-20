@@ -64,9 +64,40 @@ export function normalizeMcpResponse(input: unknown): Record<string, unknown> {
   if (result.isError === true) {
     throw new McpProtocolError("MCP tool returned an error.", "MCP_TOOL_ERROR");
   }
-  const text = JSON.stringify(result);
+  const structuredText = Array.isArray(result.content)
+    ? result.content.find((item) => {
+        return (
+          item &&
+          typeof item === "object" &&
+          (item as Record<string, unknown>).type === "text" &&
+          typeof (item as Record<string, unknown>).text === "string"
+        );
+      })
+    : undefined;
+  const rawText =
+    structuredText && typeof structuredText === "object"
+      ? (structuredText as Record<string, unknown>).text
+      : undefined;
+
+  let normalizedResult = result;
+  if (typeof rawText === "string") {
+    try {
+      const parsed = JSON.parse(rawText) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("not an object envelope");
+      }
+      normalizedResult = { ...result, structuredContent: parsed };
+    } catch {
+      throw new McpProtocolError(
+        "MCP text content was not a valid JSON envelope.",
+        "MCP_SCHEMA_ERROR",
+      );
+    }
+  }
+
+  const text = JSON.stringify(normalizedResult);
   rejectUnsafeText(text);
-  return result;
+  return normalizedResult;
 }
 
 /**

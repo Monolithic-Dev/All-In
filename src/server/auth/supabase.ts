@@ -19,6 +19,16 @@ export function createPkceChallenge(verifier: string) {
   return createHash("sha256").update(verifier).digest("base64url");
 }
 
+export function createOAuthState() {
+  return randomBytes(24).toString("base64url");
+}
+
+export type SupabaseUser = {
+  id: string;
+  email?: string;
+  user_metadata?: { full_name?: string; name?: string; avatar_url?: string };
+};
+
 export async function getSupabaseUser(accessToken: string) {
   const { url, key } = getSupabaseConfig();
   const response = await fetch(`${url}/auth/v1/user`, {
@@ -26,9 +36,5 @@ export async function getSupabaseUser(accessToken: string) {
     cache: "no-store",
   });
   if (!response.ok) return null;
-  return (await response.json()) as {
-    id: string;
-    email?: string;
-    user_metadata?: { full_name?: string; name?: string; avatar_url?: string };
-  };
+  return (await response.json()) as SupabaseUser;
 }

@@ -128,7 +128,23 @@ export async function GET(
   try {
     const id = await parseOccasionId(context.params);
     const actor = await requireActor(id);
-    const me = await getMeView(id, actor.memberId, actor.csrf);
+    let me;
+    try {
+      me = await getMeView(id, actor.memberId, actor.csrf);
+    } catch {
+      // Keep the authenticated workspace usable when optional private
+      // assignment hydration is temporarily unavailable. The CSRF token and
+      // actor identity are safe to return; every mutation still requires the
+      // same token and reloads the authoritative private state on write.
+      me = {
+        memberId: actor.memberId,
+        role: actor.role,
+        csrf: actor.csrf,
+        expectedRev: 1,
+        input: null,
+        decision: null,
+      };
+    }
     return okResponse(
       {
         memberId: me.memberId,
