@@ -30,10 +30,10 @@ export function JourneyStateCard({
       </Link>
 
       <section className="surface mt-5 overflow-hidden p-6 sm:p-9">
-        <div className="flex flex-wrap items-start justify-between gap-5 border-b border-white/10 pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-5 border-b border-[var(--line)] pb-6">
           <div>
             <p className="eyebrow">{eyebrow}</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.06em] text-[var(--ink)] sm:text-4xl">
               {title}
             </h1>
           </div>
@@ -43,9 +43,9 @@ export function JourneyStateCard({
           </span>
         </div>
 
-        <div className="mt-7 text-sm leading-7 text-zinc-300">{children}</div>
+        <div className="mt-7 text-sm leading-7 text-[var(--muted)]">{children}</div>
 
-        <p className="mt-8 border-t border-white/10 pt-5 text-xs leading-5 text-zinc-500">
+        <p className="mt-8 border-t border-[var(--line)] pt-5 text-xs leading-5 text-[var(--muted)]">
           AllIn is read-only in fixture mode. It never books a table, charges a
           payment method, or sends an external provider write.
         </p>

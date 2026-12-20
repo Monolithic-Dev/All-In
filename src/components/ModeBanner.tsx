@@ -19,8 +19,8 @@ export function ModeBanner({ mode = "FIXTURE", rev = null }: ModeBannerProps) {
       aria-live="polite"
       className={
         isFixture
-          ? "flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-300"
-          : "flex items-center justify-between rounded-xl border border-teal-500/30 bg-teal-500/10 px-4 py-2 text-xs font-medium text-teal-300"
+          ? "flex items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--apricot)_45%,var(--line))] bg-[var(--apricot-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--ink)]"
+          : "flex items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--teal)_30%,var(--line))] bg-[color-mix(in_srgb,var(--teal)_9%,var(--surface))] px-4 py-2.5 text-xs font-semibold text-[var(--teal)]"
       }
     >
       <span>

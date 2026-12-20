@@ -4,29 +4,41 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
-  Cpu,
   Lock,
   Plug,
   ShieldCheck,
-  Sparkles,
+  UtensilsCrossed,
 } from "lucide-react";
 
 const PILLARS = [
-  { icon: Lock, title: "Private by default", description: "Budgets and dietary constraints stay encrypted and scoped to the person who submitted them." },
-  { icon: ShieldCheck, title: "Evidence before opinion", description: "Every venue, fee, slot, and capacity fact is explicit, inspectable, and bound to the plan revision." },
-  { icon: CheckCircle2, title: "One shared decision", description: "Everyone reviews the same version. A simulated receipt appears only after unanimous consent." },
+  {
+    icon: Lock,
+    title: "Private by default",
+    description: "Budgets and dietary constraints stay scoped to the person who shared them.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Evidence before opinion",
+    description: "Menu, fee, slot, and capacity facts are dated and attached to each plan.",
+  },
+  {
+    icon: CheckCircle2,
+    title: "One shared decision",
+    description: "Everyone reviews the same revision before a simulated receipt is issued.",
+  },
 ];
 
 const STEPS = [
-  ["01", "Describe the outing", "Start with a sentence. The assistant turns it into a structured draft."],
-  ["02", "Collect private inputs", "Invite your group. Each person contributes constraints without exposing numbers."],
-  ["03", "Check the evidence", "The deterministic solver evaluates menu, fee, slot, and capacity facts."],
-  ["04", "Reach a shared yes", "Members approve one revision together before the local receipt is issued."],
+  ["01", "Describe the outing", "Start with the rough idea. AllIn turns it into a useful first draft."],
+  ["02", "Invite your people", "Everyone adds their own constraints without exposing private numbers."],
+  ["03", "Check the facts", "The planner weighs evidence for the menu, fee, time, and capacity."],
+  ["04", "Reach a shared yes", "A plan is ready only when everyone has had a chance to review it."],
 ];
 
 const PREVIEW_STEPS: ReadonlyArray<readonly [string, string, string, boolean]> = [
-  ["01", "Private inputs collected", "6 members · encrypted", true],
+  ["01", "Private inputs collected", "6 members · kept separate", true],
   ["02", "Evidence checked", "Menu · fee · capacity", true],
   ["03", "Everyone reviews the same plan", "Consent pending", false],
 ];
@@ -35,67 +47,151 @@ export default function LandingPage() {
   return (
     <main className="app-shell">
       <motion.section
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, ease: "easeOut" }}
-        className="grid items-center gap-14 lg:grid-cols-[1.02fr_.98fr]"
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="grid items-center gap-14 lg:grid-cols-[1.12fr_.88fr] lg:gap-20"
       >
         <div>
-          <span className="eyebrow inline-flex items-center gap-2"><Sparkles className="h-3.5 w-3.5" />A better way to decide together</span>
-          <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[0.98] tracking-[-0.065em] text-zinc-900 dark:text-white sm:text-7xl">Plans that feel good before you even arrive.</h1>
-          <p className="mt-7 max-w-xl text-base leading-8 text-zinc-600 dark:text-zinc-400 sm:text-lg">AllIn turns everyone&apos;s private constraints into one transparent, evidence-backed plan your group can confidently accept.</p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href="/new" className="btn-primary px-5 py-3.5 text-sm">Create an outing<ArrowRight className="h-4 w-4" /></Link>
-            <Link href="/integrations" className="btn-secondary px-5 py-3.5 text-sm"><Plug className="h-4 w-4 text-amber-400" />Swiggy MCP Hub</Link>
-            <Link href="/join" className="btn-ghost px-4 py-3.5 text-sm">Join with invite</Link>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--teal)_22%,var(--line))] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--teal)] shadow-sm">
+            <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
+            Private group planning
           </div>
-          <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="status-pill px-3 py-1.5">Private by default</span>
-            <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" />No external writes in fixture mode</span>
-            <span className="inline-flex items-center gap-2"><Lock className="h-4 w-4 text-amber-400" />Zero Private Disclosure</span>
+          <h1 className="mt-7 max-w-3xl text-[clamp(3rem,6vw,5.4rem)] font-semibold leading-[0.94] tracking-[-0.085em] text-[var(--ink)]">
+            Keep the plan.
+            <br />
+            Include everyone.
+          </h1>
+          <p className="mt-7 max-w-xl text-[1.02rem] leading-8 text-[var(--muted)] sm:text-lg">
+            AllIn turns everyone&apos;s private constraints into one transparent,
+            evidence-backed plan your group can confidently accept.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Link href="/new" className="btn-primary px-5 py-3.5">
+              Create an outing
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/join" className="btn-secondary px-5 py-3.5">
+              Join with invite
+            </Link>
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs font-medium text-[var(--muted)]">
+            <span className="inline-flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--apricot-soft)] text-[var(--teal)]">
+                <Check className="h-3 w-3" aria-hidden="true" />
+              </span>
+              No registration wall
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[var(--teal)]" aria-hidden="true" />
+              No external writes in fixture mode
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Lock className="h-4 w-4 text-[var(--teal)]" aria-hidden="true" />
+              Zero Private Disclosure
+            </span>
           </div>
         </div>
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 18 }}
+          initial={{ opacity: 0, scale: 0.97, y: 14 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.12, ease: "easeOut" }}
-          className="surface hover-lift relative overflow-hidden p-5 sm:p-7"
+          transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="surface-teal relative overflow-hidden p-6 sm:p-8"
         >
-          <div className="absolute -right-20 -top-24 h-56 w-56 rounded-full bg-amber-300/10 blur-3xl" aria-hidden="true" />
+          <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[var(--apricot)]/20 blur-3xl" aria-hidden="true" />
           <div className="relative">
-            <div className="flex items-center justify-between border-b border-black/10 pb-4 dark:border-white/10">
-              <div><p className="eyebrow">Live planning workspace</p><p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">Friday team dinner</p></div>
-              <span className="status-pill px-2.5 py-1">Rev 04</span>
+            <div className="flex items-start justify-between gap-4 border-b border-white/20 pb-5">
+              <div>
+                <p className="text-xs font-semibold text-white/70">A plan in progress</p>
+                <p className="mt-2 text-2xl font-semibold tracking-[-0.04em] text-white">Friday team dinner</p>
+                <p className="mt-1 text-sm text-white/65">Indiranagar · 6 people · 7:30 pm</p>
+              </div>
+              <span className="rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-white">Rev 04</span>
             </div>
-            <div className="mt-6 space-y-5">
+            <div className="mt-6 space-y-1">
               {PREVIEW_STEPS.map(([step, title, detail, complete]) => (
-                <div key={step} className="flex gap-4">
-                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${complete ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-300" : "border-amber-300/40 bg-amber-300/10 text-amber-300"}`}>{step}</div>
-                  <div className="min-w-0 flex-1 border-b border-black/10 pb-4 dark:border-white/10"><p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{detail}</p></div>
+                <div key={step} className="relative flex gap-4 py-4">
+                  <div className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${complete ? "border-[var(--apricot)] bg-[var(--apricot)] text-[var(--ink)]" : "border-white/40 bg-white/10 text-white"}`}>
+                    {complete ? <Check className="h-4 w-4" aria-hidden="true" /> : step}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white">{title}</p>
+                    <p className="mt-1 text-xs text-white/65">{detail}</p>
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="mt-5 flex items-center justify-between rounded-xl border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3"><span className="text-xs font-semibold text-amber-700 dark:text-amber-200">One shared decision, no pressure</span><ArrowRight className="h-4 w-4 text-amber-400" /></div>
+            <div className="mt-5 flex items-center justify-between rounded-xl border border-white/15 bg-white/10 px-4 py-3.5">
+              <span className="text-xs font-semibold text-[var(--apricot)]">One shared decision, no pressure</span>
+              <ArrowRight className="h-4 w-4 text-[var(--apricot)]" aria-hidden="true" />
+            </div>
+          </div>
+          <div className="hero-note absolute -bottom-5 -left-5 hidden items-center gap-3 px-4 py-3 text-xs sm:flex">
+            <Lock className="h-4 w-4 text-[var(--apricot)]" aria-hidden="true" />
+            <span><strong className="font-semibold">Personal details</strong><br /><span className="text-white/65">stay yours, by design</span></span>
           </div>
         </motion.div>
       </motion.section>
 
-      <section className="mt-24 grid gap-5 md:grid-cols-3">
-        {PILLARS.map((pillar, idx) => { const Icon = pillar.icon; return (
-          <motion.div key={pillar.title} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.25 }} transition={{ duration: 0.45, delay: idx * 0.08 }} className="surface hover-lift p-6">
-            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-300/10 text-amber-600 dark:text-amber-300"><Icon className="h-5 w-5" /></div>
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">{pillar.title}</h2><p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{pillar.description}</p>
-          </motion.div>
-        ); })}
+      <section className="section-rule mt-24 grid gap-0 md:grid-cols-3">
+        {PILLARS.map((pillar, index) => {
+          const Icon = pillar.icon;
+          return (
+            <motion.div
+              key={pillar.title}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.38, delay: index * 0.06 }}
+              className={`py-8 md:px-7 ${index > 0 ? "border-t border-[var(--line)] md:border-l md:border-t-0" : "md:pr-7"}`}
+            >
+              <Icon className="h-5 w-5 text-[var(--teal)]" aria-hidden="true" />
+              <h2 className="mt-5 text-base font-semibold text-[var(--ink)]">{pillar.title}</h2>
+              <p className="mt-2 max-w-xs text-sm leading-6 text-[var(--muted)]">{pillar.description}</p>
+            </motion.div>
+          );
+        })}
       </section>
 
-      <motion.section id="how-it-works" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.5 }} className="surface mt-24 p-7 sm:p-10">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">A calm, deliberate flow</p><h2 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">From a rough idea to a shared yes.</h2></div><Cpu className="h-5 w-5 text-amber-400" /></div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map(([step, title, detail]) => <div key={step} className="surface-muted hover-lift p-5"><span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-300">{step}</span><h3 className="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">{title}</h3><p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{detail}</p></div>)}</div>
+      <motion.section
+        id="how-it-works"
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.42 }}
+        className="section-rule mt-16 pt-10 sm:mt-20 sm:pt-12"
+      >
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">A calm, deliberate flow</p>
+            <h2 className="mt-2 max-w-xl text-3xl font-semibold tracking-[-0.055em] text-[var(--ink)] sm:text-4xl">From a rough idea to a shared yes.</h2>
+          </div>
+          <Link href="/integrations" className="btn-ghost px-3 py-2 text-sm">
+            <Plug className="h-4 w-4" aria-hidden="true" />
+            Swiggy MCP details
+          </Link>
+        </div>
+        <div className="grid gap-0 border-y border-[var(--line)] sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(([step, title, detail], index) => (
+            <div key={step} className={`py-6 ${index > 0 ? "border-t border-[var(--line)] sm:border-l sm:border-t-0 sm:pl-6 lg:border-t-0" : "sm:pr-6"}`}>
+              <span className="font-mono text-xs font-semibold text-[var(--teal)]">{step}</span>
+              <h3 className="mt-3 text-sm font-semibold text-[var(--ink)]">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{detail}</p>
+            </div>
+          ))}
+        </div>
       </motion.section>
 
-      <footer className="mt-24 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-8 text-xs text-zinc-500 dark:border-white/10"><span>AllIn · Fixture mode, no external writes</span><div className="flex gap-6"><Link href="/dashboard" className="hover:text-zinc-300">Dashboard</Link><Link href="/integrations" className="hover:text-zinc-300">Swiggy MCP</Link><Link href="/profile" className="hover:text-zinc-300">Profile</Link><Link href="/healthz" className="hover:text-zinc-300">Health</Link></div></footer>
+      <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] pt-6 text-xs text-[var(--muted)] sm:mt-20">
+        <span>AllIn · Fixture mode, no external writes</span>
+        <div className="flex flex-wrap gap-5">
+          <Link href="/dashboard" className="transition-colors hover:text-[var(--teal)]">Dashboard</Link>
+          <Link href="/integrations" className="transition-colors hover:text-[var(--teal)]">Swiggy MCP</Link>
+          <Link href="/profile" className="transition-colors hover:text-[var(--teal)]">Profile</Link>
+          <Link href="/healthz" className="transition-colors hover:text-[var(--teal)]">Health</Link>
+        </div>
+      </footer>
     </main>
   );
 }
