@@ -172,8 +172,8 @@ test.describe("six-context canonical fixture journey", () => {
       const occasionId = occasionUrl.match(/\/o\/([0-9a-f-]+)$/)?.[1];
       expect(occasionId).toBeTruthy();
       await hostPage.goto(`/o/${occasionId}/evidence`);
-      await hostPage.getByRole("button", { name: /simulate price change/i }).click();
-      await expect(hostPage.getByText(/replacement fixture batch was created/i)).toBeVisible();
+      await hostPage.getByRole("button", { name: /simulate evidence change/i }).click();
+      await expect(hostPage.getByText(/replacement demo evidence batch was created/i)).toBeVisible();
       await hostPage.goto(`/o/${occasionId}`);
       await expect(hostPage.getByText("STALE")).toBeVisible();
       await hostPage.getByRole("button", { name: /start repair/i }).click();
