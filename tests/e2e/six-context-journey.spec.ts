@@ -34,7 +34,7 @@ async function joinMember(browser: Browser, inviteCode: string) {
 async function runSolverUntilCandidate(page: Page) {
   const runButton = page.getByRole("button", { name: /run.*solver/i });
   const proposeButton = page.getByRole("button", { name: /propose candidate/i });
-  const alert = page.getByRole("alert");
+  const alert = page.locator('[role="alert"]:visible').last();
 
   // The domain intentionally rate-limits a distinct solve snapshot for 60s.
   // A repair creates a new snapshot, so this rehearsal waits for the explicit
