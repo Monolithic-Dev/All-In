@@ -18,6 +18,7 @@ export default function DashboardPage() {
   const [title, setTitle] = useState("Team Dinner");
   const [areaLabel, setAreaLabel] = useState("Indiranagar, Bengaluru");
   const [targetSize, setTargetSize] = useState(4);
+  const [aiEngine, setAiEngine] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,13 +28,19 @@ export default function DashboardPage() {
     setError(null);
     setBusy(true);
     try {
-      const { data } = await apiRequest<{ title: string; areaLabel: string; targetSize: number }>(
+      const { data } = await apiRequest<{
+        title: string;
+        areaLabel: string;
+        targetSize: number;
+        engine?: string;
+      }>(
         "/api/v1/ai/parse-outing",
         { method: "POST", body: { prompt: aiPrompt } },
       );
       setTitle(data.title);
       setAreaLabel(data.areaLabel);
       setTargetSize(data.targetSize);
+      setAiEngine(data.engine ?? null);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "AI parse failed.");
     } finally {
@@ -136,6 +143,11 @@ export default function DashboardPage() {
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
           <Sparkles className="h-4 w-4" />
           <span>AI Outing Assistant</span>
+          {aiEngine && (
+            <span className="rounded-full border border-amber-400/30 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-200">
+              {aiEngine === "provider-assisted-v1" ? "Provider assisted" : "Private fallback"}
+            </span>
+          )}
         </div>
         <form onSubmit={handleAiParse} className="flex flex-col gap-3 sm:flex-row">
           <input
