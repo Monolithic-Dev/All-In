@@ -34,19 +34,29 @@ async function joinMember(browser: Browser, inviteCode: string) {
 async function runSolverUntilCandidate(page: Page) {
   const runButton = page.getByRole("button", { name: /run.*solver/i });
   const proposeButton = page.getByRole("button", { name: /propose candidate/i });
-  await runButton.click();
+  const alert = page.getByRole("alert");
 
   // The domain intentionally rate-limits a distinct solve snapshot for 60s.
   // A repair creates a new snapshot, so this rehearsal waits for the explicit
-  // Retry-After-style message and retries the same user action once.
-  const alert = page.getByRole("alert");
-  if (await alert.filter({ hasText: /please wait \d+ seconds/i }).isVisible({ timeout: 2_000 }).catch(() => false)) {
-    const message = await alert.innerText();
-    const seconds = Number(message.match(/(\d+) seconds?/i)?.[1] ?? 60);
-    await page.waitForTimeout((seconds + 1) * 1_000);
+  // message after the request completes and retries the same user action once.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
     await runButton.click();
+    try {
+      await expect(proposeButton).toBeVisible({ timeout: 10_000 });
+      return;
+    } catch (error) {
+      const message = await alert.innerText().catch(() => "");
+      const seconds = Number(message.match(/(\d+) seconds?/i)?.[1] ?? NaN);
+      if (!Number.isFinite(seconds)) {
+        throw new Error(
+          `Solver returned no candidate and no retry window. Alert: ${message || "none"}. Body: ${await page.locator("body").innerText()}`,
+          { cause: error },
+        );
+      }
+      await page.waitForTimeout((seconds + 1) * 1_000);
+    }
   }
-  await expect(proposeButton).toBeVisible({ timeout: 30_000 });
+  await expect(proposeButton).toBeVisible({ timeout: 10_000 });
 }
 
 test.describe("six-context canonical fixture journey", () => {
