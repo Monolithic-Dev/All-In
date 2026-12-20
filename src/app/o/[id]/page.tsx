@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { motion } from "framer-motion";
 
 interface SharedView {
   occasionId: string;
@@ -407,7 +408,13 @@ export default function OccasionPage() {
       )}
 
       {shared && (
-        <section className="rounded-2xl border border-stone-800 bg-stone-900/60 p-6">
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="rounded-2xl border border-stone-800 bg-stone-900/60 p-6"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-stone-50">
@@ -511,11 +518,17 @@ export default function OccasionPage() {
               Evidence batch ready
             </p>
           )}
-        </section>
+        </motion.section>
       )}
 
       {evidencePreview && (
-        <section className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6">
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
+          className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6"
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-500">Evidence preview</p>
@@ -535,10 +548,16 @@ export default function OccasionPage() {
               <p className="font-mono text-sm font-semibold text-amber-600 dark:text-amber-400">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
             </div>
           ))}
-        </section>
+        </motion.section>
       )}
 
-      <section className="grid gap-6 md:grid-cols-2">
+      <motion.section
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
+        className="grid gap-6 md:grid-cols-2"
+      >
         <form
           onSubmit={handleSaveConstraints}
           className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6"
@@ -649,7 +668,7 @@ export default function OccasionPage() {
             </div>
           )}
         </div>
-      </section>
+      </motion.section>
     </main>
   );
 }
