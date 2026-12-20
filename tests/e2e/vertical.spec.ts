@@ -21,7 +21,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       await hostPage.getByRole("button", { name: /create/i }).click();
 
       await expect(hostPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
-      await expect(hostPage.getByText("COLLECTING")).toBeVisible();
+      await expect(hostPage.getByText("Gathering preferences")).toBeVisible();
 
       const issueBtn = hostPage.getByRole("button", { name: /issue invite/i });
       await expect(issueBtn).toBeEnabled();
@@ -37,7 +37,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       await expect(guestPage.getByLabel(/invite token/i)).toHaveValue(inviteCode);
       await guestPage.getByRole("button", { name: /join outing/i }).click();
       await expect(guestPage).toHaveURL(/\/o\/[0-9a-f-]+$/);
-      await expect(guestPage.getByText("COLLECTING")).toBeVisible();
+      await expect(guestPage.getByText("Gathering preferences")).toBeVisible();
 
       // Both submit private constraints once CSRF token is hydrated
       const hostSaveBtn = hostPage.getByRole("button", {
@@ -56,7 +56,7 @@ test.describe("Vertical slice 2-context smoke", () => {
 
       // Host freezes roster, registers evidence batch, solves, and proposes candidate
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
-      await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
+      await expect(hostPage.getByText("Ready to build a plan")).toBeVisible();
 
       await hostPage
         .getByRole("button", { name: /register evidence/i })
@@ -69,7 +69,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       });
       await expect(proposeBtn).toBeVisible();
       await proposeBtn.click();
-      await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      await expect(hostPage.getByText("Plan ready for review")).toBeVisible();
 
       // Both accept the active proposal revision
       const hostAcceptBtn = hostPage.getByRole("button", { name: /accept plan/i });
@@ -79,7 +79,7 @@ test.describe("Vertical slice 2-context smoke", () => {
       await expect(hostPage.getByText(/your decision:\s*accept/i)).toBeVisible();
 
       await guestPage.reload();
-      await expect(guestPage.getByText("PLAN_PROPOSED")).toBeVisible();
+      await expect(guestPage.getByText("Plan ready for review")).toBeVisible();
       const guestAcceptBtn = guestPage.getByRole("button", { name: /accept plan/i });
       await expect(guestAcceptBtn).toBeEnabled();
       await guestAcceptBtn.scrollIntoViewIfNeeded();
@@ -88,7 +88,7 @@ test.describe("Vertical slice 2-context smoke", () => {
 
       // Host reloads to see READY_SIM and issues simulated SIM- receipt
       await hostPage.reload();
-      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      await expect(hostPage.getByText("Everyone has agreed")).toBeVisible();
       const receiptBtn = hostPage.getByRole("button", {
         name: /issue simulated receipt/i,
       });

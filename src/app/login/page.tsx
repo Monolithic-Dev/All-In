@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LockKeyhole, LogIn } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, LogIn } from "lucide-react";
 import { motion } from "framer-motion";
 
 function GoogleMark() {
@@ -21,6 +21,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -44,8 +45,8 @@ export default function LoginPage() {
         <div className="mb-7 flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--apricot-soft)] text-[var(--teal)]"><LogIn className="h-5 w-5" aria-hidden="true" /></div><div><h1 className="text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">Welcome back</h1><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Sign in to manage your occasions and private profile.</p></div></div>
         {error && <div role="alert" className="mb-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2.5 text-xs text-[var(--danger)]">{error}</div>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field-control px-3.5 py-3 text-sm" /></label>
-          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Password<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Password<div className="relative"><input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="field-control px-3.5 py-3 pr-11 text-sm" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} className="btn-ghost absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 rounded-md"><span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>{showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}</button></div></label>
           <button type="submit" disabled={loading} className="btn-primary mt-2 w-full px-4 py-3">{loading ? "Signing in…" : "Sign in"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
         </form>
         <div className="my-6 flex items-center gap-3 text-[11px] text-[var(--muted)]"><span className="h-px flex-1 bg-[var(--line)]" /><span>or continue with</span><span className="h-px flex-1 bg-[var(--line)]" /></div>

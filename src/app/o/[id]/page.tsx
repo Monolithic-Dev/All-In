@@ -9,6 +9,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
+import { Check, Copy } from "lucide-react";
+import { ModeBanner } from "@/components/ModeBanner";
+import { OccasionNav } from "@/components/occasion/OccasionNav";
+import {
+  OccasionStateBadge,
+  OccasionStateCopy,
+} from "@/components/occasion/OccasionState";
 
 interface SharedView {
   occasionId: string;
@@ -79,6 +86,7 @@ export default function OccasionPage() {
   const [batchId, setBatchId] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<CandidateView[]>([]);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const [receiptRef, setReceiptRef] = useState<string | null>(null);
   const [budgetRupees, setBudgetRupees] = useState(600);
   const [dietaryTag, setDietaryTag] = useState("veg");
@@ -158,9 +166,17 @@ export default function OccasionPage() {
       }
       const data = payload.data ?? payload;
       setInviteToken(data.inviteToken ?? data.inviteLink ?? null);
+      setInviteCopied(false);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleCopyInvite() {
+    if (!inviteToken) return;
+    await navigator.clipboard.writeText(inviteToken);
+    setInviteCopied(true);
+    window.setTimeout(() => setInviteCopied(false), 2200);
   }
 
   async function handleFreezeRoster() {
@@ -471,19 +487,22 @@ export default function OccasionPage() {
           transition={{ duration: 0.45, ease: "easeOut" }}
           className="surface p-6 sm:p-8"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-5">
             <div>
-              <h1 className="text-3xl font-semibold tracking-[-0.06em] text-[var(--ink)]">
+              <p className="eyebrow">Private outing workspace</p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-[var(--ink)] sm:text-4xl">
                 {shared.title}
               </h1>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                {shared.areaLabel} · {shared.rosterSize}/{shared.targetSize}{" "}
-                members · private inputs stay hidden · Rev {shared.rev}
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {shared.areaLabel} · {shared.rosterSize}/{shared.targetSize} members · personal inputs stay hidden
               </p>
             </div>
-            <span className="status-pill px-3 py-1.5">
-              {shared.state}
-            </span>
+            <OccasionStateBadge state={shared.state} />
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] pt-4">
+            <OccasionStateCopy state={shared.state} />
+            <span className="text-xs font-medium text-[var(--muted)]">Updated securely for this group</span>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3">
@@ -564,9 +583,16 @@ export default function OccasionPage() {
           )}
 
           {inviteToken && (
-            <div className="surface-muted mt-4 p-3 text-xs text-[var(--muted)]">
-              Invite Token:{" "}
-              <code className="select-all font-mono text-[var(--teal)]">{inviteToken}</code>
+            <div className="surface-muted mt-4 flex flex-wrap items-center justify-between gap-3 p-3 text-xs text-[var(--muted)]">
+              <div>
+                <p className="font-semibold text-[var(--ink)]">One-time invite ready</p>
+                <p className="mt-1">Share this token with the people joining the outing.</p>
+                <code className="mt-2 block select-all font-mono text-[var(--teal)]">{inviteToken}</code>
+              </div>
+              <button type="button" onClick={() => void handleCopyInvite()} className="btn-secondary px-3 py-2 text-xs">
+                {inviteCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                {inviteCopied ? "Copied" : "Copy token"}
+              </button>
             </div>
           )}
           {batchId && (
@@ -576,6 +602,11 @@ export default function OccasionPage() {
           )}
         </motion.section>
       )}
+
+      <div className="space-y-3">
+        <OccasionNav occasionId={occasionId} />
+        <ModeBanner mode={shared.mode === "LIVE_READ_ONLY" ? "LIVE_READ_ONLY" : "FIXTURE"} />
+      </div>
 
       {evidencePreview && (
         <motion.section
@@ -592,7 +623,7 @@ export default function OccasionPage() {
               <p className="mt-1 text-sm text-[var(--muted)]">Review the source before loading it into the planner.</p>
             </div>
             <span className="status-pill px-3 py-1.5">
-              {evidencePreview.status === "connected" ? "Swiggy MCP" : "Read-only demo"}
+              {evidencePreview.status === "connected" ? "Swiggy MCP · read-only" : "Illustrative evidence"}
             </span>
           </div>
           {evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (
@@ -620,7 +651,7 @@ export default function OccasionPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold tracking-[-0.03em] text-[var(--ink)]">
-              My Private Constraints
+              Your private constraints
             </h2>
             <Link
               href={`/o/${occasionId}/me`}
@@ -630,7 +661,7 @@ export default function OccasionPage() {
             </Link>
           </div>
           <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">
-            Max Budget (INR)
+            Private max budget (INR)
             <input
               type="number"
               min={50}
@@ -641,7 +672,7 @@ export default function OccasionPage() {
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">
-            Dietary Tag
+            Dietary preference
             <input
               type="text"
               value={dietaryTag}
@@ -663,7 +694,7 @@ export default function OccasionPage() {
 
         <div className="surface flex flex-col gap-4 p-6">
           <h2 className="text-lg font-semibold tracking-[-0.03em] text-[var(--ink)]">
-            My Proposal & Consent
+            Your plan response
           </h2>
           {ownProposal ? (
             <div className="surface-muted p-4 text-sm text-[var(--ink)]">
@@ -680,8 +711,7 @@ export default function OccasionPage() {
             </div>
           ) : (
             <p className="text-sm text-stone-400">
-              No active proposal yet. Submit constraints, register evidence, and
-              propose a solved candidate.
+              No plan is ready yet. Save your constraints, review the evidence, and the host can prepare options for the group.
             </p>
           )}
 
