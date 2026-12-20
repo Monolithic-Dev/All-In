@@ -11,6 +11,9 @@ export default defineConfig({
   globalTimeout: 12 * 60 * 1000,
   use: {
     baseURL: "http://127.0.0.1:3000",
+    // Local fallback for machines where Playwright's managed Chromium download
+    // is blocked; CI leaves this unset and uses the managed browser binary.
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
