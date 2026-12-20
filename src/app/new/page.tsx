@@ -6,7 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, LockKeyhole, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Check, LockKeyhole, Users } from "lucide-react";
 
 export default function NewOccasionPage() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function NewOccasionPage() {
   return (
     <main className="app-shell grid items-center gap-12 lg:grid-cols-[.88fr_1.12fr] lg:gap-20">
       <motion.section initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}>
-        <p className="eyebrow inline-flex items-center gap-2"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />New private outing</p>
+        <p className="eyebrow">New private outing</p>
         <h1 className="mt-5 max-w-lg text-[clamp(3rem,7vw,5.4rem)] font-semibold leading-[0.95] tracking-[-0.08em] text-[var(--ink)]">Start planning together.</h1>
         <p className="mt-6 max-w-md text-base leading-8 text-[var(--muted)]">Create a quiet workspace, invite your group, and let everyone bring their own constraints without turning dinner into a negotiation.</p>
         <div className="mt-9 space-y-4 text-sm text-[var(--muted)]">
@@ -52,7 +52,6 @@ export default function NewOccasionPage() {
       <motion.form onSubmit={submit} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }} className="surface p-6 sm:p-9">
         <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-6">
           <div><p className="text-lg font-semibold tracking-[-0.03em] text-[var(--ink)]">Set the basics</p><p className="mt-1 text-sm text-[var(--muted)]">You can refine the details with your group later.</p></div>
-          <span className="status-pill px-2.5 py-1">Fixture mode</span>
         </div>
         {error && <p role="alert" className="mt-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}
         <div className="mt-7 space-y-5">

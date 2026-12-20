@@ -130,9 +130,9 @@ export function PrivacyControls({ occasionId }: { occasionId: string }) {
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-3 border-t border-black/10 pt-5 dark:border-white/10">
+    <div className="mt-7 flex flex-col gap-3 border-t border-[var(--line)] pt-5">
       {error && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_26%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_7%,var(--surface))] px-4 py-3 text-xs text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -142,7 +142,7 @@ export function PrivacyControls({ occasionId }: { occasionId: string }) {
             type="button"
             onClick={handleWithdraw}
             disabled={busy}
-            className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/20 disabled:opacity-50 dark:text-red-300"
+            className="btn-danger px-4 py-2 text-xs"
           >
             Withdraw & Erase My Data
           </button>
@@ -152,7 +152,7 @@ export function PrivacyControls({ occasionId }: { occasionId: string }) {
             type="button"
             onClick={handleClose}
             disabled={busy}
-            className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/20 disabled:opacity-50 dark:text-red-300"
+            className="btn-danger px-4 py-2 text-xs"
           >
             Close Outing
           </button>
@@ -161,7 +161,7 @@ export function PrivacyControls({ occasionId }: { occasionId: string }) {
           type="button"
           onClick={handleLogout}
           disabled={busy || !meta}
-          className="rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-black/5 disabled:opacity-50 dark:border-white/15 dark:text-zinc-300 dark:hover:bg-white/5"
+          className="btn-secondary px-4 py-2 text-xs"
         >
           Log Out Session
         </button>

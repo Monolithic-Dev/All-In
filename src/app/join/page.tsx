@@ -1,8 +1,4 @@
-/**
- * @file Zero-login invite redemption page (`/join`).
- * Usage: Extracts `#token=...` from window.location.hash, erases the hash via replaceState,
- * and redeems via POST /api/v1/invites/redeem.
- */
+/** Zero-login invite redemption page. */
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -19,18 +15,10 @@ export default function JoinPage() {
     const tokenFromHash = extractInviteTokenFromHash(window.location.hash);
     if (tokenFromHash) {
       setInviteToken(tokenFromHash);
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}`,
-      );
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     }
   }, []);
 
-  /**
-   * Redeems the invite token with explicit adultConsent=true and redirects to `/o/[id]`.
-   * Unwraps the OpenAPI Boot response envelope on HTTP 201.
-   */
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -39,10 +27,7 @@ export default function JoinPage() {
       const response = await fetch("/api/v1/invites/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: inviteToken.trim(),
-          adultConsent: true,
-        }),
+        body: JSON.stringify({ token: inviteToken.trim(), adultConsent: true }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? "Invite could not be redeemed.");
@@ -56,15 +41,23 @@ export default function JoinPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600">Join privately</p>
-      <h1 className="mt-3 text-4xl font-bold text-zinc-900 dark:text-white">Bring your constraints. Keep them private.</h1>
-      <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">Redeem the invite from your host. No account is required for the group flow.</p>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-amber-600">Fixture mode · No external writes</p>
-      <form onSubmit={submit} className="mt-8 flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-zinc-900">
-        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
-        <label className="flex flex-col gap-2 text-sm font-medium">Invite token<input required value={inviteToken} onChange={(e) => setInviteToken(e.target.value)} placeholder="Paste your invite token" className="rounded-lg border border-black/15 bg-transparent px-3 py-3 dark:border-white/15" /></label>
-        <button disabled={busy} className="rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Joining…" : "Join outing"}</button>
+    <main className="app-shell grid min-h-[calc(100svh-4.5rem)] items-center gap-10 py-10 lg:grid-cols-[1fr_.9fr] lg:gap-20">
+      <section>
+        <p className="eyebrow">Join an outing</p>
+        <h1 className="mt-5 max-w-xl text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.96] tracking-[-0.08em] text-[var(--ink)]">Bring your constraints. Keep them private.</h1>
+        <p className="mt-6 max-w-md text-base leading-8 text-[var(--muted)]">Redeem the invite from your host. No account is required for the group flow, and your personal details stay on your side of the workspace.</p>
+        <div className="mt-8 grid max-w-md gap-3 text-sm text-[var(--muted)] sm:grid-cols-2">
+          <div className="surface-muted p-4"><p className="font-semibold text-[var(--ink)]">One-time invite</p><p className="mt-1 text-xs leading-5">The token opens only this outing.</p></div>
+          <div className="surface-muted p-4"><p className="font-semibold text-[var(--ink)]">Private inputs</p><p className="mt-1 text-xs leading-5">The host sees enrollment, not your budget.</p></div>
+        </div>
+      </section>
+
+      <form onSubmit={submit} className="surface p-6 sm:p-8">
+        <div className="border-b border-[var(--line)] pb-5"><p className="text-lg font-semibold tracking-[-0.03em] text-[var(--ink)]">Enter your invite</p><p className="mt-1 text-sm text-[var(--muted)]">Paste the exact token your host shared.</p></div>
+        {error && <p role="alert" className="mt-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
+        <label className="mt-6 flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">Invite token<input required value={inviteToken} onChange={(e) => setInviteToken(e.target.value)} placeholder="Paste invite token" className="field-control px-4 py-3" /></label>
+        <button type="submit" disabled={busy} className="btn-primary mt-6 w-full px-4 py-3.5 disabled:opacity-50">{busy ? "Joining…" : "Join outing"}</button>
+        <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">Fixture evidence only. By joining, you consent to this private planning session. No booking or payment is made here.</p>
       </form>
     </main>
   );
