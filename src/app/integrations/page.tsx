@@ -59,7 +59,7 @@ export default function IntegrationsPage() {
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--muted)] sm:text-base">Read-only evidence for menu, fee, slot, and capacity facts. Nothing in this workspace can place an order or charge a payment method.</p>
           <a href="/api/v1/mcp/auth/start" className="btn-primary mt-5 px-4 py-3 text-sm"><Plug className="h-4 w-4" aria-hidden="true" />Connect Swiggy Dineout</a>
         </div>
-        <span className="status-pill px-3.5 py-1.5"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{data ? (data.status === "connected" ? "Ready · Swiggy MCP" : "Ready · Local fixture") : "Checking…"}</span>
+        <span className="status-pill px-3.5 py-1.5"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{data ? (data.status === "connected" ? "Ready · Swiggy MCP" : "Ready · Read-only demo") : "Checking…"}</span>
       </motion.div>
 
       <div className="mb-8 grid gap-5 md:grid-cols-2">

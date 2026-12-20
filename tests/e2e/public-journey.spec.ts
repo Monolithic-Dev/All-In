@@ -17,6 +17,6 @@ test.describe("public local planning journey", () => {
 
   test("integration hub clearly labels the local fallback", async ({ page }) => {
     await page.goto("/integrations");
-    await expect(page.locator("main").getByText(/Local fixture|Swiggy MCP/).first()).toBeVisible();
+    await expect(page.locator("main").getByText(/Read-only demo|Swiggy MCP/).first()).toBeVisible();
   });
 });

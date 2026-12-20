@@ -92,7 +92,7 @@ test.describe("six-context canonical fixture journey", () => {
 
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
-      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       const proposeButton = hostPage.getByRole("button", { name: /propose candidate/i });
@@ -149,7 +149,7 @@ test.describe("six-context canonical fixture journey", () => {
 
       await hostPage.getByRole("button", { name: /freeze roster/i }).click();
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
-      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();
@@ -179,7 +179,7 @@ test.describe("six-context canonical fixture journey", () => {
       await hostPage.getByRole("button", { name: /start repair/i }).click();
       await expect(hostPage.getByText("READY_TO_PLAN")).toBeVisible();
 
-      await hostPage.getByRole("button", { name: /register fixture evidence/i }).click();
+      await hostPage.getByRole("button", { name: /register evidence/i }).click();
       await expect(hostPage.getByText("Evidence batch ready")).toBeVisible();
       await runSolverUntilCandidate(hostPage);
       await hostPage.getByRole("button", { name: /propose candidate/i }).click();

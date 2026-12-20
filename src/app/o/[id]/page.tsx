@@ -515,7 +515,7 @@ export default function OccasionPage() {
               disabled={busy || !me?.csrf}
               className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
-              Register fixture evidence
+              Register evidence
             </button>
             {shared.state === "STALE" && me?.role === "HOST" && (
               <button
@@ -592,7 +592,7 @@ export default function OccasionPage() {
               <p className="mt-1 text-sm text-[var(--muted)]">Review the source before loading it into the planner.</p>
             </div>
             <span className="status-pill px-3 py-1.5">
-              {evidencePreview.status === "connected" ? "Swiggy MCP" : "Local fixture"}
+              {evidencePreview.status === "connected" ? "Swiggy MCP" : "Read-only demo"}
             </span>
           </div>
           {evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (
@@ -680,7 +680,7 @@ export default function OccasionPage() {
             </div>
           ) : (
             <p className="text-sm text-stone-400">
-              No active proposal yet. Submit constraints, register fixture evidence, and
+              No active proposal yet. Submit constraints, register evidence, and
               propose a solved candidate.
             </p>
           )}

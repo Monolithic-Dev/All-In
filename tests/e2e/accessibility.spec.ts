@@ -85,10 +85,10 @@ test.describe("public responsive and accessibility guardrails", () => {
     expect(reducedMotion).toBe(true);
   });
 
-  test("public screens disclose fixture mode and no external writes", async ({ page }) => {
+  test("public screens disclose the evidence boundary", async ({ page }) => {
     for (const route of PUBLIC_ROUTES) {
       await page.goto(route);
-      await expect(page.getByText(/Fixture|Local fixture|No External Writes|synthetic/i).first()).toBeVisible();
+      await expect(page.getByText(/Illustrative demo|Read-only|No external writes/i).first()).toBeVisible();
     }
   });
 });
