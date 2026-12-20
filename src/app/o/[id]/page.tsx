@@ -489,7 +489,7 @@ export default function OccasionPage() {
               disabled={busy || !me?.csrf}
               className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
-              Register evidence
+              Register fixture evidence
             </button>
             {shared.state === "STALE" && me?.role === "HOST" && (
               <button
@@ -654,7 +654,7 @@ export default function OccasionPage() {
             </div>
           ) : (
             <p className="text-sm text-stone-400">
-              No active proposal yet. Submit constraints, register evidence, and
+              No active proposal yet. Submit constraints, register fixture evidence, and
               propose a solved candidate.
             </p>
           )}
