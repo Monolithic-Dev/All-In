@@ -87,39 +87,50 @@ export default function OccasionPage() {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    try {
-      const [sRes, mRes, pRes, rRes] = await Promise.all([
-        fetch(`/api/v1/occasions/${occasionId}`),
-        fetch(`/api/v1/occasions/${occasionId}/me`),
-        fetch(`/api/v1/occasions/${occasionId}/proposal/me`),
-        fetch(`/api/v1/occasions/${occasionId}/receipt`),
-      ]);
-      let sharedData: SharedView | null = null;
-      if (sRes.ok) {
-        const payload = await sRes.json();
-        sharedData = (payload.data ?? payload) as SharedView;
-        setShared(sharedData);
-      }
-      if (mRes.ok) {
-        const payload = await mRes.json();
-        setMe(payload.data ?? payload);
-      }
-      if (pRes.ok) {
-        const payload = await pRes.json();
-        setOwnProposal(payload.data ?? null);
-      }
-      if (rRes.ok) {
-        const payload = await rRes.json();
-        const rec = payload.data ?? null;
-        if (rec?.reference) setReceiptRef(rec.reference);
-      }
-      if (sharedData) {
+    const [sResult, mResult] = await Promise.allSettled([
+      fetch(`/api/v1/occasions/${occasionId}`),
+      fetch(`/api/v1/occasions/${occasionId}/me`),
+    ]);
+
+    let sharedData: SharedView | null = null;
+    if (sResult.status === "fulfilled" && sResult.value.ok) {
+      const payload = await sResult.value.json();
+      sharedData = (payload.data ?? payload) as SharedView;
+      setShared((current) =>
+        !current || sharedData!.rev >= current.rev ? sharedData : current,
+      );
+    }
+    if (mResult.status === "fulfilled" && mResult.value.ok) {
+      const payload = await mResult.value.json();
+      setMe(payload.data ?? payload);
+    }
+
+    // These are secondary reads. A transient failure must not blank the
+    // primary occasion workspace or prevent private constraints from loading.
+    const [pResult, rResult] = await Promise.allSettled([
+      fetch(`/api/v1/occasions/${occasionId}/proposal/me`),
+      fetch(`/api/v1/occasions/${occasionId}/receipt`),
+    ]);
+    if (pResult.status === "fulfilled" && pResult.value.ok) {
+      const payload = await pResult.value.json();
+      setOwnProposal(payload.data ?? null);
+    }
+    if (rResult.status === "fulfilled" && rResult.value.ok) {
+      const payload = await rResult.value.json();
+      const rec = payload.data ?? null;
+      if (rec?.reference) setReceiptRef(rec.reference);
+    }
+    if (sharedData) {
+      try {
         const evidenceRes = await fetch(
           `/api/v1/mcp/status?area=${encodeURIComponent(sharedData.areaLabel)}`,
         );
         if (evidenceRes.ok) setEvidencePreview(await evidenceRes.json());
+      } catch {
+        // MCP status is advisory; keep the occasion usable when it is slow.
       }
-    } catch {
+    }
+    if (!sharedData && sResult.status === "rejected") {
       setError("Failed to load occasion state.");
     }
   }, [occasionId]);
@@ -174,7 +185,9 @@ export default function OccasionPage() {
       // page-load GET may still be in flight and must not overwrite this newer
       // READY_TO_PLAN state with stale COLLECTING data.
       const frozen = (payload.data ?? payload) as SharedView;
-      setShared(frozen);
+      setShared((current) =>
+        !current || frozen.rev >= current.rev ? frozen : current,
+      );
     } finally {
       setBusy(false);
     }
@@ -331,6 +344,14 @@ export default function OccasionPage() {
         setError(payload.error?.message ?? "Proposal failed.");
         return;
       }
+      const proposal = payload.data ?? payload;
+      // Keep the mutation response authoritative; a stale bootstrap/read
+      // request must not put the workspace back into READY_TO_PLAN.
+      setShared((current) =>
+        current
+          ? { ...current, state: proposal.state, rev: proposal.rev }
+          : current,
+      );
       await refresh();
     } finally {
       setBusy(false);
@@ -358,8 +379,13 @@ export default function OccasionPage() {
         setError(data.error?.message ?? "Consent failed.");
         return;
       }
-      setOwnProposal((prev) => (prev ? { ...prev, decision } : prev));
-      await refresh();
+      const result = data.data ?? data;
+      setOwnProposal((prev) => (prev ? { ...prev, decision: result.decision } : prev));
+      setShared((current) =>
+        current && result.rev >= current.rev
+          ? { ...current, state: result.state, rev: result.rev }
+          : current,
+      );
     } finally {
       setBusy(false);
     }

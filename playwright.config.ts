@@ -3,6 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
+  // Supabase-backed fixture journeys can legitimately take several seconds
+  // per transactional request over the remote development connection.
+  expect: { timeout: 15_000 },
   // E2E cases share one CI PostgreSQL database. Serial execution prevents
   // desktop/mobile projects from mutating the same fixture state concurrently.
   workers: 1,
