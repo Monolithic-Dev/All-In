@@ -134,6 +134,15 @@ export function errorResponse(
     return res;
   }
 
+  // Keep client responses generic, but leave operators a request-correlated
+  // diagnostic for unexpected failures without logging request bodies,
+  // private inputs, provider payloads, or credentials.
+  console.error("[allin] unexpected request failure", {
+    requestId,
+    errorName: error instanceof Error ? error.name : "UnknownError",
+    errorMessage: error instanceof Error ? error.message : String(error),
+  });
+
   return jsonResponse(
     {
       error: {

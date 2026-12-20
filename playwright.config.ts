@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const useProductionServer =
+  process.env.PLAYWRIGHT_SERVER_MODE === "production" || process.env.CI === "true";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
@@ -29,11 +32,11 @@ export default defineConfig({
   },
   webServer: {
     command:
-      process.env.PLAYWRIGHT_SERVER_MODE === "production"
+      useProductionServer
         ? "node node_modules/next/dist/bin/next start"
         : "node node_modules/next/dist/bin/next dev",
     url: "http://127.0.0.1:3000",
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
   projects: [
