@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { AmbientMotion } from "@/components/AmbientMotion";
 
 export const metadata: Metadata = {
-  title: "AllIn — AI-Powered Privacy-Preserving Group Dining & Outing Planner",
+  title: "AllIn — Make a plan everyone can say yes to",
   description:
-    "Coordinate group dining and outings with encrypted private constraints, AI-assisted planning, Swiggy MCP evidence, and unanimous consent.",
+    "A private, evidence-backed way to plan group dining and outings together.",
 };
 
 export default function RootLayout({
@@ -14,11 +15,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen overflow-x-clip font-sans antialiased selection:bg-amber-500/30 selection:text-amber-100">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-amber-300 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-zinc-950">
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-screen overflow-x-clip antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => { try { const saved = localStorage.getItem("allin_theme"); const dark = saved === "dark"; document.documentElement.classList.toggle("dark", dark); document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch {} })();`,
+          }}
+        />
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--apricot)] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[var(--ink)]">
           Skip to content
         </a>
+        <AmbientMotion />
         <Navbar />
         <div id="main-content">{children}</div>
       </body>

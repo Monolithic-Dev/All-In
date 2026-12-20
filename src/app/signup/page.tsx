@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, LockKeyhole, UserPlus } from "lucide-react";
 import { motion } from "framer-motion";
-import { UserPlus } from "lucide-react";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -19,102 +19,28 @@ export default function SignupPage() {
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch("/api/v1/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName, email, password }),
-      });
+      const res = await fetch("/api/v1/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName, email, password }) });
       const data = await res.json();
-      if (!res.ok) {
-        setError(data.error?.message ?? "Sign up failed.");
-        return;
-      }
+      if (!res.ok) { setError(data.error?.message ?? "Sign up failed."); return; }
       router.push("/dashboard");
-    } catch {
-      setError("Network error during sign up.");
-    } finally {
-      setLoading(false);
-    }
+    } catch { setError("Network error during sign up."); }
+    finally { setLoading(false); }
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-6 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full rounded-2xl border border-white/10 bg-zinc-900/70 p-8 shadow-2xl backdrop-blur-xl"
-      >
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-            <UserPlus className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold text-white">Create account</h1>
-            <p className="text-xs text-zinc-400">
-              Save your default dining area, budget, and dietary profile.
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"
-          >
-            {error}
-          </div>
-        )}
-
+    <main className="app-shell grid min-h-[calc(100vh-4.5rem)] items-center gap-12 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
+      <div className="hidden lg:block"><p className="eyebrow">A quieter way to plan</p><h1 className="mt-4 max-w-md text-5xl font-semibold leading-[0.96] tracking-[-0.08em] text-[var(--ink)]">Bring your people in without giving everything away.</h1><p className="mt-6 max-w-sm text-base leading-7 text-[var(--muted)]">Create an account to keep your preferred area, budget, and dietary profile ready for the next outing.</p></div>
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42 }} className="surface mx-auto w-full max-w-md p-7 sm:p-9">
+        <div className="mb-7 flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--apricot-soft)] text-[var(--teal)]"><UserPlus className="h-5 w-5" aria-hidden="true" /></div><div><h1 className="text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">Create your account</h1><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Save your defaults. Keep every personal detail private.</p></div></div>
+        {error && <div role="alert" className="mb-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2.5 text-xs text-[var(--danger)]">{error}</div>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Display Name
-            <input
-              type="text"
-              required
-              minLength={2}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Aarav Sharma"
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Email
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="aarav@example.com"
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Password (min 8 chars)
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 disabled:opacity-50"
-          >
-            {loading ? "Creating account..." : "Sign Up"}
-          </button>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Display name<input type="text" required minLength={2} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Aarav Sharma" className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field-control px-3.5 py-3 text-sm" /></label>
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Password<span className="font-normal text-[var(--muted)]">At least 8 characters</span><input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="field-control px-3.5 py-3 text-sm" /></label>
+          <button type="submit" disabled={loading} className="btn-primary mt-2 w-full px-4 py-3">{loading ? "Creating account…" : "Create account"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
         </form>
-
-        <p className="mt-6 text-center text-xs text-zinc-400">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-amber-400 hover:underline">
-            Sign in
-          </Link>
-        </p>
+        <p className="mt-6 text-center text-xs text-[var(--muted)]">Already have an account? <Link href="/login" className="font-semibold text-[var(--teal)] hover:underline">Sign in</Link></p>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-[var(--muted)]"><LockKeyhole className="h-3.5 w-3.5 text-[var(--teal)]" aria-hidden="true" />Personal defaults never appear in group views.</p>
       </motion.div>
     </main>
   );

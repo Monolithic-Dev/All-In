@@ -423,15 +423,15 @@ export default function OccasionPage() {
 
   return (
     <main className="app-shell flex min-h-screen max-w-5xl flex-col gap-6">
-      <div className="surface-muted flex items-center justify-between px-4 py-3 text-xs font-semibold text-amber-700 dark:text-amber-200">
-        <span>FIXTURE MODE — Synthetic evidence only. No external writes.</span>
+      <div className="surface-muted flex items-center justify-between px-4 py-3 text-xs font-semibold text-[var(--ink)]">
+        <span>Fixture mode · synthetic evidence only · no external writes</span>
         <span>Rev {shared?.rev ?? "-"}</span>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-600 dark:text-red-200"
+          className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]"
         >
           {error}
         </div>
@@ -443,14 +443,14 @@ export default function OccasionPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, ease: "easeOut" }}
-          className="surface p-6 sm:p-7"
+          className="surface p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-semibold text-stone-50">
+              <h1 className="text-3xl font-semibold tracking-[-0.06em] text-[var(--ink)]">
                 {shared.title}
               </h1>
-              <p className="text-sm text-stone-400">
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 {shared.areaLabel} · {shared.rosterSize}/{shared.targetSize}{" "}
                 members · private inputs stay hidden
               </p>
@@ -473,7 +473,7 @@ export default function OccasionPage() {
               disabled={busy || !me?.csrf}
               className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
-              Issue Invite Link
+              Issue invite link
             </button>
             <button
               type="button"
@@ -481,7 +481,7 @@ export default function OccasionPage() {
               disabled={busy || !me?.csrf}
               className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
-              Freeze Roster
+              Freeze roster
             </button>
             <button
               type="button"
@@ -489,7 +489,7 @@ export default function OccasionPage() {
               disabled={busy || !me?.csrf}
               className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
-              Register Fixture Evidence
+              Register fixture evidence
             </button>
             {shared.state === "STALE" && me?.role === "HOST" && (
               <button
@@ -498,7 +498,7 @@ export default function OccasionPage() {
                 disabled={busy || !me?.csrf}
                 className="btn-danger px-3 py-2 text-xs disabled:opacity-50"
               >
-                Start Repair
+                Start repair
               </button>
             )}
             <button
@@ -507,7 +507,7 @@ export default function OccasionPage() {
               disabled={busy || !me?.csrf || !batchId}
               className="btn-primary px-4 py-2 text-xs disabled:opacity-50"
             >
-              Run Deterministic Solver
+              Run the solver
             </button>
           </div>
 
@@ -516,10 +516,10 @@ export default function OccasionPage() {
               {candidates.map((cand) => (
                 <div
                   key={cand.candidateId}
-                  className="flex items-center justify-between rounded-lg border border-stone-700 bg-stone-950 p-3 text-xs text-stone-200"
+                  className="flex items-center justify-between rounded-lg border border-[var(--line)] bg-[var(--surface-soft)] p-3 text-xs text-[var(--ink)]"
                 >
                   <div>
-                    <span className="font-semibold text-amber-300">
+                    <span className="font-semibold text-[var(--teal)]">
                       {cand.venueLabel}
                     </span>{" "}
                     · {cand.changeLabel}
@@ -530,7 +530,7 @@ export default function OccasionPage() {
                     disabled={busy || !me?.csrf}
                     className="btn-primary rounded-lg px-3 py-1.5 text-xs disabled:opacity-50"
                   >
-                    Propose Candidate
+                    Propose candidate
                   </button>
                 </div>
               ))}
@@ -538,13 +538,13 @@ export default function OccasionPage() {
           )}
 
           {inviteToken && (
-            <div className="surface-muted mt-4 p-3 text-xs text-stone-300">
+            <div className="surface-muted mt-4 p-3 text-xs text-[var(--muted)]">
               Invite Token:{" "}
-              <code className="select-all text-amber-300">{inviteToken}</code>
+              <code className="select-all font-mono text-[var(--teal)]">{inviteToken}</code>
             </div>
           )}
           {batchId && (
-            <p className="mt-2 text-xs text-emerald-300">
+            <p className="mt-2 text-xs font-semibold text-[var(--success)]">
               Evidence batch ready
             </p>
           )}
@@ -557,25 +557,25 @@ export default function OccasionPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
-          className="surface border-amber-500/25 p-6"
+          className="surface p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-500">Evidence preview</p>
-              <h2 className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">Available dining option</h2>
-              <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">Review the source before loading it into the planner.</p>
+              <p className="eyebrow">Evidence preview</p>
+              <h2 className="mt-2 text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">Available dining option</h2>
+              <p className="mt-1 text-sm text-[var(--muted)]">Review the source before loading it into the planner.</p>
             </div>
-            <span className="rounded-full border border-amber-500/30 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+            <span className="status-pill px-3 py-1.5">
               {evidencePreview.status === "connected" ? "Swiggy MCP" : "Local fixture"}
             </span>
           </div>
           {evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (
-            <div key={String(fact.payload.venueId)} className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
+            <div key={String(fact.payload.venueId)} className="surface-muted mt-5 flex flex-wrap items-center justify-between gap-4 p-4">
               <div>
-                <p className="font-semibold text-zinc-900 dark:text-white">{String(fact.payload.venueName ?? "Dining venue")}</p>
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{String(fact.payload.mealName ?? "Menu option")}</p>
+                <p className="font-semibold text-[var(--ink)]">{String(fact.payload.venueName ?? "Dining venue")}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">{String(fact.payload.mealName ?? "Menu option")}</p>
               </div>
-              <p className="font-mono text-sm font-semibold text-amber-600 dark:text-amber-400">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
+              <p className="font-mono text-sm font-semibold text-[var(--teal)]">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
             </div>
           ))}
         </motion.section>
@@ -593,17 +593,17 @@ export default function OccasionPage() {
           className="surface flex flex-col gap-4 p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-stone-100">
+            <h2 className="text-lg font-semibold tracking-[-0.03em] text-[var(--ink)]">
               My Private Constraints
             </h2>
             <Link
               href={`/o/${occasionId}/me`}
-              className="text-xs font-semibold text-amber-300 underline-offset-4 hover:underline"
+              className="text-xs font-semibold text-[var(--teal)] underline-offset-4 hover:underline"
             >
               Open private settings
             </Link>
           </div>
-          <label className="flex flex-col gap-1 text-sm text-stone-300">
+          <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">
             Max Budget (INR)
             <input
               type="number"
@@ -614,7 +614,7 @@ export default function OccasionPage() {
               className="field-control px-3 py-2 text-sm"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm text-stone-300">
+          <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">
             Dietary Tag
             <input
               type="text"
@@ -628,33 +628,33 @@ export default function OccasionPage() {
             disabled={busy || !me?.csrf}
             className="btn-secondary w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
-            Save Private Constraints
+            Save private constraints
           </button>
           {(constraintsSaved || me?.input) && (
-            <p className="text-xs text-emerald-400">Constraints saved</p>
+            <p className="text-xs font-semibold text-[var(--success)]">Constraints saved</p>
           )}
         </form>
 
         <div className="surface flex flex-col gap-4 p-6">
-          <h2 className="text-lg font-semibold text-stone-100">
+          <h2 className="text-lg font-semibold tracking-[-0.03em] text-[var(--ink)]">
             My Proposal & Consent
           </h2>
           {ownProposal ? (
-            <div className="surface-muted p-4 text-sm text-stone-200">
-              <p className="font-medium text-amber-300">
+            <div className="surface-muted p-4 text-sm text-[var(--ink)]">
+              <p className="font-medium text-[var(--teal)]">
                 {ownProposal.venueLabel}
               </p>
               <p>Meal: {ownProposal.ownMealLabel}</p>
               <p>
                 Total: ₹{(ownProposal.totalUpperPaise / 100).toFixed(2)}
               </p>
-              <p className="mt-1 text-xs text-stone-400">
+              <p className="mt-1 text-xs text-[var(--muted)]">
                 Your decision: {ownProposal.decision ?? "Pending"}
               </p>
             </div>
           ) : (
             <p className="text-sm text-stone-400">
-              No active proposal yet. Submit constraints, register evidence, and
+              No active proposal yet. Submit constraints, register fixture evidence, and
               propose a solved candidate.
             </p>
           )}
@@ -666,9 +666,9 @@ export default function OccasionPage() {
                 type="button"
                 onClick={() => handleConsent("ACCEPT")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="btn-primary relative z-10 border-emerald-300/40 bg-emerald-400 px-4 py-2 text-xs disabled:opacity-50"
+                className="btn-primary relative z-10 px-4 py-2 text-xs disabled:opacity-50"
               >
-                Accept Plan (Rev {shared.rev})
+                Accept plan (Rev {shared.rev})
               </button>
               <button
                 type="button"
@@ -685,14 +685,14 @@ export default function OccasionPage() {
                   disabled={busy || !me?.csrf || !ownProposal}
                   className="btn-primary relative z-10 px-4 py-2 text-xs disabled:opacity-50"
                 >
-                  Issue Simulated Receipt
+                  Issue simulated receipt
                 </button>
               )}
             </div>
           )}
 
           {receiptRef && (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            <div className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,var(--surface))] p-4 text-sm text-[var(--success)]">
               Simulated Receipt:{" "}
               <strong className="font-mono">{receiptRef}</strong>
             </div>

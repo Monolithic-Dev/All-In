@@ -89,7 +89,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16 text-sm text-zinc-400">
+      <main className="app-shell max-w-2xl py-16 text-sm text-[var(--muted)]">
         Loading profile...
       </main>
     );
@@ -97,22 +97,22 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <main className="mx-auto flex max-w-md flex-col items-center px-6 py-20 text-center">
-        <User className="mb-4 h-10 w-10 text-amber-400" />
-        <h1 className="text-xl font-semibold text-white">Sign in required</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+      <main className="app-shell flex max-w-md flex-col items-center py-20 text-center">
+        <User className="mb-4 h-10 w-10 text-[var(--teal)]" />
+        <h1 className="text-xl font-semibold text-[var(--ink)]">Sign in required</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">
           Sign in or create an account to view and edit your private defaults.
         </p>
         <div className="mt-6 flex gap-3">
           <Link
             href="/login"
-            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950"
+            className="btn-primary px-4 py-2 text-sm"
           >
             Sign In
           </Link>
           <Link
             href="/signup"
-            className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-white"
+            className="btn-secondary px-4 py-2 text-sm"
           >
             Sign Up
           </Link>
@@ -122,21 +122,21 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main className="app-shell max-w-2xl py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-white/10 bg-zinc-900/70 p-8 shadow-xl"
+        className="surface p-7 sm:p-9"
       >
-        <div className="flex items-center justify-between border-b border-white/10 pb-6">
+        <div className="flex items-center justify-between border-b border-[var(--line)] pb-6">
           <div>
-            <h1 className="text-2xl font-semibold text-white">Edit Profile</h1>
-            <p className="text-xs text-zinc-400">{profile.email}</p>
+            <h1 className="text-2xl font-semibold tracking-[-0.05em] text-[var(--ink)]">Edit profile</h1>
+            <p className="text-xs text-[var(--muted)]">{profile.email}</p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/5"
+            className="btn-ghost px-3 py-1.5 text-xs"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -144,63 +144,63 @@ export default function ProfilePage() {
         </div>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+          <div className="mt-4 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2 text-xs text-[var(--danger)]">
             {error}
           </div>
         )}
         {savedMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,var(--surface))] px-3 py-2 text-xs text-[var(--success)]">
             <Check className="h-3.5 w-3.5" />
             {savedMsg}
           </div>
         )}
 
         <form onSubmit={handleSave} className="mt-6 flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Display Name
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">
+            Display name
             <input
               type="text"
               required
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+              className="field-control px-3.5 py-3 text-sm"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Default Area
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">
+            Default area
             <input
               type="text"
               required
               value={defaultArea}
               onChange={(e) => setDefaultArea(e.target.value)}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+              className="field-control px-3.5 py-3 text-sm"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Default Max Budget (INR)
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">
+            Default max budget (INR)
             <input
               type="number"
               min={50}
               max={100000}
               value={budgetRupees}
               onChange={(e) => setBudgetRupees(Number(e.target.value))}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+              className="field-control px-3.5 py-3 text-sm"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
-            Dietary Preferences (comma-separated)
+          <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">
+            Dietary preferences
             <input
               type="text"
               value={dietaryText}
               onChange={(e) => setDietaryText(e.target.value)}
               placeholder="veg, high-protein"
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+              className="field-control px-3.5 py-3 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={saving}
-            className="mt-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 disabled:opacity-50"
+            className="btn-primary mt-2 w-full px-4 py-3 disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>

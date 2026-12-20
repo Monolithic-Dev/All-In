@@ -1,0 +1,77 @@
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/manrope-latin.woff2") format("woff2");
+}
+
+:root {
+  --font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ivory: #fbf8f4;
+  --surface: #fffdfb;
+  --surface-soft: #f4eee8;
+  --ink: #241c27;
+  --muted: #6f626d;
+  --line: #e4dbd7;
+  --plum: #43264f;
+  --teal: var(--plum); /* legacy alias used by the existing feature surfaces */
+  --forest: #291a35;
+  --coral: #f07e61;
+  --apricot: var(--coral); /* legacy alias used by the existing action styles */
+  --apricot-soft: #fff0ea;
+  --success: #176b55;
+  --danger: #9b2931;
+  --shadow-soft: 0 18px 48px rgba(36, 28, 39, 0.08);
+  --shadow-lift: 0 24px 60px rgba(36, 28, 39, 0.14);
+}
+
+html.dark {
+  --ivory: #1d1721;
+  --surface: #281e2d;
+  --surface-soft: #34263a;
+  --ink: #fffaf5;
+  --muted: #c8bac5;
+  --line: rgba(248, 245, 239, 0.16);
+  --plum: #d8a2d5;
+  --teal: var(--plum);
+  --forest: #f2c0b3;
+  --coral: #ff9a7e;
+  --apricot: var(--coral);
+  --apricot-soft: rgba(255, 154, 126, 0.15);
+  --success: #8be0bd;
+  --danger: #ffaaa9;
+  --shadow-soft: 0 18px 48px rgba(0, 0, 0, 0.18);
+  --shadow-lift: 0 24px 60px rgba(0, 0, 0, 0.28);
+  color-scheme: dark;
+}
+
+html {
+  background: var(--ivory);
+  color: var(--ink);
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  background:
+    radial-gradient(circle at 8% -12%, rgba(240, 126, 97, 0.18), transparent 28rem),
+    radial-gradient(circle at 96% 12%, rgba(122, 75, 145, 0.1), transparent 30rem),
+    var(--ivory);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11" 1, "ss01" 1;
+  text-rendering: optimizeLegibility;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+html.dark body {
+  background:
+    radial-gradient(circle at 8% -12%, rgba(240, 126, 97, 0.13), transparent 28rem),
+    radial-gradient(circle at 96% 12%, rgba(216, 162, 213, 0.12), transparent 30rem),
+    var(--ivory);
+}
+
+::selection { background: rgba(240, 126, 97, 0.4); color: var(--ink); }
