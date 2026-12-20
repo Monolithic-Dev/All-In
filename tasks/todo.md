@@ -143,10 +143,10 @@
 **PR Title:** `security(http): enforce strict Origin, per-session X-CSRF-Token, body caps, and 429 Retry-After`
 **Description:** Tighten `Origin` verification (deny missing `Origin` on writes), add per-session `X-CSRF-Token` validation across all authenticated mutations, enforce `64 KiB`/`8 KiB` body caps (`413`), `Retry-After` on `429`, and reject bootstrap over unrelated active sessions (`T05`, `T19`, `T49`).
 **Acceptance criteria:**
-- [ ] Missing or foreign `Origin`, or missing/invalid `X-CSRF-Token`, returns `403` with zero state changes.
-- [ ] Oversized JSON returns `413`; rate-limited requests return `429` with `Retry-After`; active unrelated session blocks new bootstrap (`409`, `T49`).
+- [x] Missing or foreign `Origin`, or missing/invalid `X-CSRF-Token`, returns `403` with zero state changes.
+- [x] Oversized JSON returns `413`; rate-limited requests return `429` with `Retry-After`; active unrelated session blocks new bootstrap (`409`, `T49`).
 **Verification:**
-- [ ] `pnpm test -- tests/unit/securityHeaders.test.ts`
+- [x] `pnpm test -- tests/unit/securityHeaders.test.ts`
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
 **Dependencies:** Checkpoint 1
 **Files likely touched:** `src/server/http/{auth,validation}.ts`, `src/server/security/{csrf,rateLimit}.ts`, `tests/unit/securityHeaders.test.ts`, `tests/integration/privacy.test.ts`
@@ -155,10 +155,10 @@
 **PR Title:** `security(domain): add SELECT FOR UPDATE locks, HOST RBAC, and versioned AAD`
 **Description:** Serialize mutations under `occasion` row lock, enforce `HOST` role on host-only endpoints (`403`), return `404` for cross-occasion access, and include `domainType` + `inputVersion` in AES-256-GCM AAD (`T04`, `T07`, `T08`, `T11`, `T12`).
 **Acceptance criteria:**
-- [ ] Concurrent invite redemptions (`T04`) and roster joins (`T11`) serialize cleanly (`active <= targetSize`).
-- [ ] Non-host callers on host endpoints get `403`; unrelated occasions get `404`; AAD/tag tampering fails decryption (`T12`).
+- [x] Concurrent invite redemptions (`T04`) and roster joins (`T11`) serialize cleanly (`active <= targetSize`).
+- [x] Non-host callers on host endpoints get `403`; unrelated occasions get `404`; AAD/tag tampering fails decryption (`T12`).
 **Verification:**
-- [ ] `pnpm test -- tests/unit/crypto.test.ts`
+- [x] `pnpm test -- tests/unit/crypto.test.ts`
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
 **Dependencies:** PR 02.1
 **Files likely touched:** `src/domains/occasions/service.ts`, `src/server/security/crypto.ts`, `tests/unit/crypto.test.ts`, `tests/integration/privacy.test.ts`
@@ -167,11 +167,11 @@
 **PR Title:** `feat(lifecycle): add invite revoke, patch, reopen, withdraw, close, and session logout`
 **Description:** Implement `DELETE /occasions/:id/invites/:inviteId`, `PATCH /occasions/:id`, `POST /occasions/:id/reopen`, `DELETE /occasions/:id/me`, `POST /occasions/:id/close`, and `DELETE /session` with frozen-edit reset (`D09`, `T31`).
 **Acceptance criteria:**
-- [ ] Material edits while frozen reset state to `COLLECTING`, supersede active plan/receipt, and bump `rev` (`D09`).
-- [ ] `DELETE /me` removes private input/assignments/approvals and revokes cookie; `DELETE /session` logs out cleanly (`T31`).
+- [x] Material edits while frozen reset state to `COLLECTING`, supersede active plan/receipt, and bump `rev` (`D09`).
+- [x] `DELETE /me` removes private input/assignments/approvals and revokes cookie; `DELETE /session` logs out cleanly (`T31`).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 02.2
 **Files likely touched:** `src/app/api/v1/occasions/[id]/invites/[inviteId]/route.ts`, `src/app/api/v1/occasions/[id]/{reopen,close}/route.ts`, `src/app/api/v1/occasions/[id]/me/route.ts`, `src/app/api/v1/session/route.ts`, `src/domains/occasions/service.ts`, `tests/integration/privacy.test.ts`
 
@@ -179,11 +179,11 @@
 **PR Title:** `security(lifecycle): enforce synchronous 410 expiry, purge CLI, and /privacy + /closed UI`
 **Description:** Enforce synchronous `410 EXPIRED` on stale requests, add `scripts/purge-expired.ts` (15-min cleanup under lock, `T32`), and create `/o/[id]/privacy` (`U14`) + `/o/[id]/closed` (`U13`).
 **Acceptance criteria:**
-- [ ] Expired occasions return `410` synchronously before purge runs; `scripts/purge-expired.ts` purges expired occasions idempotently (`T32`).
-- [ ] `/o/[id]/privacy` clearly explains private fields, small-group inference caveat, expiry, and withdraw/close controls (`U14`).
+- [x] Expired occasions return `410` synchronously before purge runs; `scripts/purge-expired.ts` purges expired occasions idempotently (`T32`).
+- [x] `/o/[id]/privacy` clearly explains private fields, small-group inference caveat, expiry, and withdraw/close controls (`U14`).
 **Verification:**
 - [ ] `pnpm test:integration -- tests/integration/privacy.test.ts`
-- [ ] `pnpm lint && pnpm typecheck && pnpm build`
+- [x] `pnpm lint && pnpm typecheck && pnpm build`
 **Dependencies:** PR 02.3
 **Files likely touched:** `scripts/purge-expired.ts`, `src/app/o/[id]/{privacy,closed}/page.tsx`, `src/domains/occasions/service.ts`, `tests/integration/privacy.test.ts`
 
@@ -191,8 +191,8 @@
 **PR Title:** `test(privacy): add sentinel budget leak scan and multi-context attack E2E`
 **Description:** Add Playwright & integration tests (`T06`, `T09`, `T10`, `T33`, `T49`) verifying `#token` fragment erasure, zero `localStorage` leaks, zero canary budget exposure in host DOM/HTTP/logs, and post-logout back-button safety.
 **Acceptance criteria:**
-- [ ] Canary private values never appear in shared HTTP responses, host DOM, `localStorage`/`sessionStorage`, or server logs.
-- [ ] Fragment invite tokens are cleared immediately and never sent in `Referer` headers.
+- [x] Canary private values never appear in shared HTTP responses, host DOM, `localStorage`/`sessionStorage`, or server logs.
+- [x] Fragment invite tokens are cleared immediately and never sent in `Referer` headers.
 **Verification:**
 - [ ] `pnpm test:integration && pnpm test:e2e -- tests/e2e/privacy.spec.ts`
 **Dependencies:** PR 02.4

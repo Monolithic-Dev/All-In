@@ -15,7 +15,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = await parseJsonBody(request, schema);
     const restaurant = getFixtureRestaurantDetails(body.restaurantId);
     if (!restaurant) throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found.");
-    return jsonResponse({ source: "FIXTURE", restaurant }, 200, requestId);
+    return jsonResponse({ source: "FIXTURE", capacityConfirmed: false, restaurant }, 200, requestId);
   } catch (error) {
     return errorResponse(error, requestId);
   }

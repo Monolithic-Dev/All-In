@@ -1,3 +1,8 @@
+/**
+ * @file In-memory sliding-window rate limiter with HTTP 429 Retry-After support.
+ * Usage: Import `enforceRateLimit` in /api/v1 endpoints to throttle abusive callers
+ * and emit standardized 429 RATE_LIMITED responses with Retry-After headers.
+ */
 import { AppError } from "../http/response";
 
 interface Bucket {
@@ -7,6 +12,10 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
+/**
+ * Enforces a per-key request quota over a fixed window in milliseconds.
+ * Throws HTTP 429 RATE_LIMITED with an integer retryAfterSeconds value when exceeded.
+ */
 export function enforceRateLimit(
   key: string,
   maxRequests = 60,
@@ -19,10 +28,15 @@ export function enforceRateLimit(
     return;
   }
   if (existing.count >= maxRequests) {
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((existing.resetAt - now) / 1000),
+    );
     throw new AppError(
       429,
-      "RATE_LIMIT_EXCEEDED",
+      "RATE_LIMITED",
       "Too many requests. Please slow down.",
+      { retryAfterSeconds },
     );
   }
   existing.count += 1;

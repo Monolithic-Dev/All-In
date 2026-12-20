@@ -14,11 +14,18 @@ import { randomUUID } from "node:crypto";
 export class AppError extends Error {
   public readonly status: number;
   public readonly code: string;
+  public readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    options?: { retryAfterSeconds?: number },
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
     this.name = "AppError";
   }
 }
@@ -85,6 +92,19 @@ export function okResponse<T>(
 }
 
 /**
+ * Builds an empty HTTP 204 No Content response with standard no-store and referrer headers.
+ * Used by leave, close, and session logout endpoints matching OpenAPI 3.1.
+ */
+export function noContentResponse(
+  requestId: string = randomUUID(),
+): NextResponse {
+  return new NextResponse(null, {
+    status: 204,
+    headers: buildResponseHeaders(requestId),
+  });
+}
+
+/**
  * Converts known AppError instances or unexpected errors into safe JSON envelopes.
  * Emits { error: { code, message }, requestId } matching OpenAPI 3.1 while
  * hiding internal details on unexpected 500 failures.
@@ -94,7 +114,7 @@ export function errorResponse(
   requestId: string = randomUUID(),
 ): NextResponse<{ error: { code: string; message: string }; requestId: string }> {
   if (error instanceof AppError) {
-    return jsonResponse(
+    const res = jsonResponse(
       {
         error: {
           code: error.code,
@@ -105,6 +125,13 @@ export function errorResponse(
       error.status,
       requestId,
     );
+    if (error.retryAfterSeconds !== undefined) {
+      res.headers.set(
+        "Retry-After",
+        String(Math.max(1, Math.ceil(error.retryAfterSeconds))),
+      );
+    }
+    return res;
   }
 
   return jsonResponse(

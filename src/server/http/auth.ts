@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "../db";
 import { member, session } from "../db/schema";
+import { getEnv } from "../env";
 import { AppError } from "./response";
 import { deriveCsrfToken, sha256 } from "../security/crypto";
 
@@ -22,23 +23,98 @@ export interface ActorContext {
 }
 
 /**
- * Verifies that any browser-supplied Origin header matches the request Host header.
- * Blocks cross-origin state-changing requests before body parsing or DB work.
+ * Extracts the session cookie token from the request Cookie header or Next.js cookies().
+ * Safely returns undefined outside Next.js request scopes during unit test execution.
+ */
+async function readSessionCookie(request?: Request): Promise<string | undefined> {
+  const cookieHeader = request?.headers.get("cookie");
+  if (cookieHeader) {
+    for (const part of cookieHeader.split(";")) {
+      const [name, ...rest] = part.trim().split("=");
+      if (name === SESSION_COOKIE_NAME) {
+        return rest.join("=").trim() || undefined;
+      }
+    }
+  }
+  try {
+    const cookieStore = await cookies();
+    return cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Verifies that every state-changing request carries an Origin header matching Host or APP_ORIGIN.
+ * Denies missing, malformed, or cross-origin requests with HTTP 403 before DB or body work.
  */
 export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (!origin || !host) {
+  if (!origin) {
+    throw new AppError(403, "ACCESS_DENIED", "Origin header is required.");
+  }
+
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    throw new AppError(403, "ACCESS_DENIED", "Invalid origin header.");
+  }
+
+  const requestHost = request.headers.get("host");
+  if (requestHost) {
+    if (originHost !== requestHost) {
+      throw new AppError(403, "ACCESS_DENIED", "Origin mismatch.");
+    }
     return;
   }
-  try {
-    const originHost = new URL(origin).host;
-    if (originHost !== host) {
-      throw new AppError(403, "CSRF_ORIGIN_MISMATCH", "Origin mismatch.");
-    }
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-    throw new AppError(403, "CSRF_INVALID_ORIGIN", "Invalid origin header.");
+
+  const configuredHost = new URL(getEnv().APP_ORIGIN).host;
+  if (originHost !== configuredHost) {
+    throw new AppError(403, "ACCESS_DENIED", "Origin mismatch.");
+  }
+}
+
+/**
+ * Blocks bootstrapping or redeeming into a new occasion while an active session exists.
+ * Prevents silently overwriting or stranding an existing active occasion cookie (T49).
+ */
+export async function assertNoActiveSession(request?: Request): Promise<void> {
+  const rawToken = await readSessionCookie(request);
+  if (!rawToken) {
+    return;
+  }
+
+  const tokenHash = sha256(rawToken);
+  const db = getDb();
+  const now = new Date();
+
+  const rows = await db
+    .select({ id: session.id })
+    .from(session)
+    .innerJoin(
+      member,
+      and(
+        eq(member.occasionId, session.occasionId),
+        eq(member.id, session.memberId),
+      ),
+    )
+    .where(
+      and(
+        eq(session.tokenHash, tokenHash),
+        isNull(session.revokedAt),
+        gt(session.expiresAt, now),
+        eq(member.status, "ACTIVE"),
+      ),
+    )
+    .limit(1);
+
+  if (rows.length > 0) {
+    throw new AppError(
+      409,
+      "CONFLICT",
+      "An active session already exists. Leave or close it before starting another.",
+    );
   }
 }
 
@@ -62,12 +138,38 @@ export function assertCsrf(request: Request, expectedCsrf: string): void {
 }
 
 /**
+ * Verifies that the authenticated actor holds the HOST role or throws 403 ACCESS_DENIED.
+ * Used on host-only routes before executing domain mutations.
+ */
+export function requireHost(actor: ActorContext): void {
+  if (actor.role !== "HOST") {
+    throw new AppError(
+      403,
+      "ACCESS_DENIED",
+      "Only the host can perform this action.",
+    );
+  }
+}
+
+/**
+ * Ensures an authenticated session belongs to the requested occasion or throws 404 NOT_FOUND.
+ * Prevents cross-occasion probing from leaking existence via 401/403 status differences.
+ */
+export function assertActorInOccasion(
+  actorOccasionId: string,
+  requestedOccasionId: string,
+): void {
+  if (actorOccasionId !== requestedOccasionId) {
+    throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+  }
+}
+
+/**
  * Resolves and validates the active occasion session cookie and active member record.
- * Returns the actor's occasion/member identity, role, and derived session CSRF token.
+ * Returns 401 when unauthenticated/revoked and 404 when scoped to a different occasion.
  */
 export async function requireActor(occasionId: string, request?: Request): Promise<ActorContext> {
-  const cookieStore = await cookies();
-  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const rawToken = await readSessionCookie(request);
   if (!rawToken) {
     throw new AppError(401, "UNAUTHORIZED", "Missing session cookie.");
   }
@@ -96,7 +198,6 @@ export async function requireActor(occasionId: string, request?: Request): Promi
     .where(
       and(
         eq(session.tokenHash, tokenHash),
-        eq(session.occasionId, occasionId),
         isNull(session.revokedAt),
         gt(session.expiresAt, now),
       ),
@@ -107,6 +208,8 @@ export async function requireActor(occasionId: string, request?: Request): Promi
   if (!actor || actor.status !== "ACTIVE") {
     throw new AppError(401, "UNAUTHORIZED", "Invalid or expired session.");
   }
+
+  assertActorInOccasion(actor.occasionId, occasionId);
 
   return {
     sessionId: actor.sessionId,

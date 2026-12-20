@@ -3,9 +3,9 @@
  * Usage: Re-exported via `src/domains/occasions/service.ts` for `/api/v1/occasions` handlers.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/server/db";
-import { member, occasion, privateInput, session } from "@/server/db/schema";
+import { member, occasion, plan, privateInput, session, simReceipt } from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
 import { deriveCsrfToken, generateToken } from "@/server/security/crypto";
 import { parseOffsetInstant } from "@/shared/time";
@@ -261,7 +261,8 @@ export async function freezeRoster(
       .select()
       .from(occasion)
       .where(eq(occasion.id, occasionId))
-      .limit(1);
+      .limit(1)
+      .for("update");
 
     if (!occ) {
       throw new AppError(404, "NOT_FOUND", "Occasion not found.");
@@ -311,6 +312,228 @@ export async function freezeRoster(
       .set({
         lockedRoster: true,
         state: "READY_TO_PLAN",
+        rev: occ.rev + 1,
+        updatedAt: now,
+      })
+      .where(eq(occasion.id, occasionId))
+      .returning();
+
+    if (!updated) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+
+    return toSharedDto(updated, activeMembers.length);
+  });
+}
+
+export interface PatchOccasionInput {
+  expectedRev: number;
+  title?: string;
+  areaLabel?: string;
+  targetSize?: number;
+  startAt?: string;
+  originalLabel?: string | null;
+  originalStart?: string | null;
+  approvedContext?: true;
+}
+
+/**
+ * Updates editable occasion metadata under expectedRev and row lock.
+ * When edited while frozen or post-collect, resets state to COLLECTING, unlocks roster,
+ * supersedes active plans/receipts, and increments rev (D09).
+ */
+export async function patchOccasion(
+  occasionId: string,
+  actorMemberId: string,
+  input: PatchOccasionInput,
+): Promise<SharedViewDto> {
+  const db = getDb();
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const [occ] = await tx
+      .select()
+      .from(occasion)
+      .where(eq(occasion.id, occasionId))
+      .limit(1)
+      .for("update");
+
+    if (!occ) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (occ.expiresAt <= now) {
+      throw new AppError(410, "EXPIRED", "Occasion has expired.");
+    }
+    if (occ.state === "CLOSED") {
+      throw new AppError(409, "CONFLICT", "Closed occasions cannot be modified.");
+    }
+    if (occ.rev !== input.expectedRev) {
+      throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+    }
+
+    const [host] = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(
+        and(
+          eq(member.occasionId, occasionId),
+          eq(member.id, actorMemberId),
+          eq(member.role, "HOST"),
+          eq(member.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+
+    if (!host) {
+      throw new AppError(403, "ACCESS_DENIED", "Only the host can edit the occasion.");
+    }
+
+    const activeMembers = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
+
+    if (
+      input.targetSize !== undefined &&
+      input.targetSize < activeMembers.length
+    ) {
+      throw new AppError(
+        409,
+        "CONFLICT",
+        "Target size cannot be smaller than active roster.",
+      );
+    }
+
+    const nextPlannedStart =
+      input.startAt !== undefined
+        ? parseRequiredOffsetIso(input.startAt, "startAt")
+        : occ.plannedStart;
+    const nextOriginalStart =
+      input.originalStart === undefined
+        ? occ.originalStart
+        : input.originalStart === null
+          ? null
+          : parseRequiredOffsetIso(input.originalStart, "originalStart");
+
+    const nextExpiresAt =
+      input.startAt !== undefined
+        ? computeOccasionExpiresAt(occ.createdAt, nextPlannedStart)
+        : occ.expiresAt;
+
+    const needsReset = occ.lockedRoster || occ.state !== "COLLECTING";
+    if (needsReset) {
+      await tx
+        .update(plan)
+        .set({ state: "SUPERSEDED" })
+        .where(and(eq(plan.occasionId, occasionId), eq(plan.state, "ACTIVE")));
+
+      await tx
+        .update(simReceipt)
+        .set({ supersededAt: now })
+        .where(and(eq(simReceipt.occasionId, occasionId), isNull(simReceipt.supersededAt)));
+    }
+
+    const [updated] = await tx
+      .update(occasion)
+      .set({
+        title: input.title ?? occ.title,
+        areaLabel: input.areaLabel ?? occ.areaLabel,
+        targetSize: input.targetSize ?? occ.targetSize,
+        plannedStart: nextPlannedStart,
+        originalLabel:
+          input.originalLabel !== undefined ? input.originalLabel : occ.originalLabel,
+        originalStart: nextOriginalStart,
+        expiresAt: nextExpiresAt,
+        state: needsReset ? "COLLECTING" : occ.state,
+        lockedRoster: needsReset ? false : occ.lockedRoster,
+        currentPlanId: needsReset ? null : occ.currentPlanId,
+        batchId: needsReset ? null : occ.batchId,
+        rev: occ.rev + 1,
+        updatedAt: now,
+      })
+      .where(eq(occasion.id, occasionId))
+      .returning();
+
+    if (!updated) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+
+    return toSharedDto(updated, activeMembers.length);
+  });
+}
+
+/**
+ * Reopens a frozen or post-plan occasion back to COLLECTING under HOST + expectedRev checks.
+ * Unlocks roster, supersedes active plans/receipts, clears plan/batch refs, and bumps rev.
+ */
+export async function reopenOccasion(
+  occasionId: string,
+  actorMemberId: string,
+  expectedRev: number,
+): Promise<SharedViewDto> {
+  const db = getDb();
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const [occ] = await tx
+      .select()
+      .from(occasion)
+      .where(eq(occasion.id, occasionId))
+      .limit(1)
+      .for("update");
+
+    if (!occ) {
+      throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+    }
+    if (occ.expiresAt <= now) {
+      throw new AppError(410, "EXPIRED", "Occasion has expired.");
+    }
+    if (occ.state === "CLOSED") {
+      throw new AppError(409, "CONFLICT", "Closed occasions cannot be reopened.");
+    }
+    if (occ.rev !== expectedRev) {
+      throw new AppError(409, "CONFLICT", "Occasion revision mismatch.");
+    }
+
+    const [host] = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(
+        and(
+          eq(member.occasionId, occasionId),
+          eq(member.id, actorMemberId),
+          eq(member.role, "HOST"),
+          eq(member.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+
+    if (!host) {
+      throw new AppError(403, "ACCESS_DENIED", "Only the host can reopen the occasion.");
+    }
+
+    await tx
+      .update(plan)
+      .set({ state: "SUPERSEDED" })
+      .where(and(eq(plan.occasionId, occasionId), eq(plan.state, "ACTIVE")));
+
+    await tx
+      .update(simReceipt)
+      .set({ supersededAt: now })
+      .where(and(eq(simReceipt.occasionId, occasionId), isNull(simReceipt.supersededAt)));
+
+    const activeMembers = await tx
+      .select({ id: member.id })
+      .from(member)
+      .where(and(eq(member.occasionId, occasionId), eq(member.status, "ACTIVE")));
+
+    const [updated] = await tx
+      .update(occasion)
+      .set({
+        state: "COLLECTING",
+        lockedRoster: false,
+        currentPlanId: null,
+        batchId: null,
         rev: occ.rev + 1,
         updatedAt: now,
       })

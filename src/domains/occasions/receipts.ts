@@ -9,6 +9,7 @@ import { getDb } from "@/server/db";
 import { idempotency, occasion, plan, simReceipt } from "@/server/db/schema";
 import { AppError } from "@/server/http/response";
 import { sha256 } from "@/server/security/crypto";
+import { assertOccasionActive } from "./lifecycle";
 
 /**
  * Formats a stored simulated receipt row and its shared plan summary into OpenAPI Receipt DTO.
@@ -47,7 +48,9 @@ export async function issueSimulatedReceipt(
 ) {
   const db = getDb();
   const keyHash = sha256(idempotencyKey);
-  const requestDigest = sha256(`${occasionId}:SIM_RECEIPT`);
+  const requestDigest = sha256(
+    `${occasionId}:SIM_RECEIPT:${expectedRev ?? "any"}:${expectedPlanId ?? "any"}`,
+  );
 
   return db.transaction(async (tx) => {
     const [existingIdem] = await tx
@@ -62,14 +65,23 @@ export async function issueSimulatedReceipt(
       )
       .limit(1);
 
-    if (existingIdem?.resultingReceiptId) {
-      const [rec] = await tx
-        .select()
-        .from(simReceipt)
-        .where(eq(simReceipt.id, existingIdem.resultingReceiptId))
-        .limit(1);
-      if (rec) {
-        return toReceiptDto(rec, true);
+    if (existingIdem) {
+      if (!existingIdem.requestDigest.equals(requestDigest)) {
+        throw new AppError(
+          409,
+          "CONFLICT",
+          "Idempotency-Key was already used with a different request payload.",
+        );
+      }
+      if (existingIdem.resultingReceiptId) {
+        const [rec] = await tx
+          .select()
+          .from(simReceipt)
+          .where(eq(simReceipt.id, existingIdem.resultingReceiptId))
+          .limit(1);
+        if (rec) {
+          return toReceiptDto(rec, true);
+        }
       }
     }
 
@@ -152,6 +164,17 @@ export async function issueSimulatedReceipt(
  */
 export async function getSimulatedReceipt(occasionId: string) {
   const db = getDb();
+  const [occ] = await db
+    .select()
+    .from(occasion)
+    .where(eq(occasion.id, occasionId))
+    .limit(1);
+
+  if (!occ) {
+    throw new AppError(404, "NOT_FOUND", "Occasion not found.");
+  }
+  assertOccasionActive(occ.expiresAt);
+
   const active = await db
     .select()
     .from(simReceipt)

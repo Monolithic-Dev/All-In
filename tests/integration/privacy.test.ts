@@ -2,11 +2,15 @@ import { describe, it, expect, afterAll } from "vitest";
 import { closeDb } from "@/server/db";
 import {
   createOccasion,
+  getOwnProposalView,
+  getSharedView,
   issueInvite,
   purgeOccasion,
   redeemInvite,
+  upsertMyConstraints,
   withdrawMember,
 } from "@/domains/occasions/service";
+import { assertNoPrivacyLeaks } from "@/shared/privacyCanary";
 
 describe("Phase 02 Identity & Privacy Integration", () => {
   afterAll(async () => {
@@ -28,6 +32,31 @@ describe("Phase 02 Identity & Privacy Integration", () => {
     const guest = await redeemInvite({
       token: inv.inviteToken,
       adultConsent: true,
+    });
+
+    const winStart = new Date().toISOString();
+    const winEnd = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+    await upsertMyConstraints(guest.occasionId, guest.memberId, {
+      expectedRev: guest.rev,
+      budgetPaise: 77700,
+      acceptedMealTypes: ["VEGETARIAN"],
+      restrictions: ["NO_NUTS"],
+      preferredTags: [],
+      windowStart: winStart,
+      windowEnd: winEnd,
+      returnBy: null,
+      outboundUpperMin: 30,
+      returnUpperMin: 30,
+      transportUpperPaise: 5000,
+      permitted: true,
+      confirmed: true,
+    });
+
+    const shared = await getSharedView(host.occasionId);
+    const hostOwnProposal = await getOwnProposalView(host.occasionId, host.memberId);
+    assertNoPrivacyLeaks(["77700", "NO_NUTS"], {
+      sharedView: JSON.stringify(shared),
+      hostOwnProposal: JSON.stringify(hostOwnProposal),
     });
 
     // Guest cannot issue invite or purge occasion

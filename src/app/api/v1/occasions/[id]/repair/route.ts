@@ -13,7 +13,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const { id } = await context.params;
     const actor = await requireActor(id, request);
     const body = await parseJsonBody(request, schema);
-    return jsonResponse(await repairOccasion(id, actor.memberId, body.expectedRev), 200, requestId);
+    const data = await repairOccasion(id, actor.memberId, body.expectedRev);
+    return jsonResponse({ data, requestId }, 200, requestId);
   } catch (error) {
     return errorResponse(error, requestId);
   }

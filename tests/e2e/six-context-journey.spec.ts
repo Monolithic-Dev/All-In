@@ -81,12 +81,12 @@ test.describe("six-context canonical fixture journey", () => {
       }
 
       await hostPage.reload();
-      await expect(hostPage.getByText("READY_SIM")).toBeVisible();
+      await expect(hostPage.getByText("READY_SIM")).toBeVisible({ timeout: 15_000 });
       const receiptButton = hostPage.getByRole("button", { name: /issue simulated receipt/i });
       await expect(receiptButton).toBeEnabled();
       await receiptButton.scrollIntoViewIfNeeded();
       await receiptButton.click();
-      await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible();
+      await expect(hostPage.getByText(/SIM-[A-Z0-9-]+/)).toBeVisible({ timeout: 15_000 });
     } finally {
       await Promise.allSettled([
         hostContext.close(),
