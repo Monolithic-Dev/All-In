@@ -170,7 +170,11 @@ export default function OccasionPage() {
         setError(payload.error?.message ?? "Could not freeze roster.");
         return;
       }
-      await refresh();
+      // Apply the authoritative mutation response immediately. An initial
+      // page-load GET may still be in flight and must not overwrite this newer
+      // READY_TO_PLAN state with stale COLLECTING data.
+      const frozen = (payload.data ?? payload) as SharedView;
+      setShared(frozen);
     } finally {
       setBusy(false);
     }
