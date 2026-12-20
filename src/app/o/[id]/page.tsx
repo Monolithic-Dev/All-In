@@ -81,6 +81,7 @@ export default function OccasionPage() {
   const [receiptRef, setReceiptRef] = useState<string | null>(null);
   const [budgetRupees, setBudgetRupees] = useState(600);
   const [dietaryTag, setDietaryTag] = useState("veg");
+  const [constraintsSaved, setConstraintsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -209,6 +210,7 @@ export default function OccasionPage() {
         setError(data.error?.message ?? "Could not save constraints.");
         return;
       }
+      setConstraintsSaved(true);
       await refresh();
     } finally {
       setBusy(false);
@@ -579,7 +581,7 @@ export default function OccasionPage() {
           >
             Save Private Constraints
           </button>
-          {me?.input && (
+          {(constraintsSaved || me?.input) && (
             <p className="text-xs text-emerald-400">Constraints saved</p>
           )}
         </form>
