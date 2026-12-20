@@ -10,6 +10,7 @@ jobs:
   verify:
     # Playwright 1.51.1 does not support the moving ubuntu-latest (26.04) image.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
