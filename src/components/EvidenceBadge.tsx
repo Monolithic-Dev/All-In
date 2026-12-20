@@ -12,12 +12,12 @@ export type EvidenceBadgeVariant =
   | "STALE";
 
 const VARIANT_STYLES: Record<EvidenceBadgeVariant, string> = {
-  PASS: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  FAIL: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-  UNKNOWN: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  FIXTURE: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  SIMULATED: "border-teal-500/30 bg-teal-500/10 text-teal-300",
-  STALE: "border-orange-500/30 bg-orange-500/10 text-orange-300",
+  PASS: "border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_9%,var(--surface))] text-[var(--success)]",
+  FAIL: "border-[color-mix(in_srgb,var(--danger)_30%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] text-[var(--danger)]",
+  UNKNOWN: "border-[color-mix(in_srgb,var(--apricot)_30%,var(--line))] bg-[var(--apricot-soft)] text-[var(--ink)]",
+  FIXTURE: "border-[color-mix(in_srgb,var(--apricot)_30%,var(--line))] bg-[var(--apricot-soft)] text-[var(--ink)]",
+  SIMULATED: "border-[color-mix(in_srgb,var(--teal)_30%,var(--line))] bg-[color-mix(in_srgb,var(--teal)_8%,var(--surface))] text-[var(--teal)]",
+  STALE: "border-[color-mix(in_srgb,var(--danger)_30%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] text-[var(--danger)]",
 };
 
 export interface EvidenceBadgeProps {
@@ -31,7 +31,7 @@ export interface EvidenceBadgeProps {
 export function EvidenceBadge({ variant, label }: EvidenceBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${VARIANT_STYLES[variant]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${VARIANT_STYLES[variant]}`}
     >
       {label ?? variant}
     </span>

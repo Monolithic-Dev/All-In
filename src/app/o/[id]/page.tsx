@@ -423,11 +423,6 @@ export default function OccasionPage() {
 
   return (
     <main className="app-shell flex min-h-screen max-w-5xl flex-col gap-6">
-      <div className="surface-muted flex items-center justify-between px-4 py-3 text-xs font-semibold text-[var(--ink)]">
-        <span>Fixture mode · synthetic evidence only · no external writes</span>
-        <span>Rev {shared?.rev ?? "-"}</span>
-      </div>
-
       {error && (
         <div
           role="alert"
@@ -452,7 +447,7 @@ export default function OccasionPage() {
               </h1>
               <p className="mt-1 text-sm text-[var(--muted)]">
                 {shared.areaLabel} · {shared.rosterSize}/{shared.targetSize}{" "}
-                members · private inputs stay hidden
+                members · private inputs stay hidden · Rev {shared.rev}
               </p>
             </div>
             <span className="status-pill px-3 py-1.5">
