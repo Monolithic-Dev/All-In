@@ -16,9 +16,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="min-h-screen overflow-x-clip font-sans antialiased selection:bg-amber-500/30 selection:text-amber-100">
-        <div className="pointer-events-none fixed inset-0 -z-10 h-full w-full max-w-full overflow-hidden bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(245,158,11,0.14),transparent)]" aria-hidden="true" />
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-amber-300 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-zinc-950">
+          Skip to content
+        </a>
         <Navbar />
-        {children}
+        <div id="main-content">{children}</div>
       </body>
     </html>
   );

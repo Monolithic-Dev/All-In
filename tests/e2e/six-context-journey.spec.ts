@@ -127,7 +127,12 @@ test.describe("six-context canonical fixture journey", () => {
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
       for (const page of pages) {
         await page.reload();
-        await page.getByRole("button", { name: /accept plan/i }).click();
+        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        const acceptButton = page.getByRole("button", { name: /accept plan/i });
+        await expect(acceptButton).toBeEnabled();
+        await acceptButton.scrollIntoViewIfNeeded();
+        await acceptButton.click();
+        await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
       }
       await hostPage.reload();
       await expect(hostPage.getByText("READY_SIM")).toBeVisible();
@@ -152,7 +157,12 @@ test.describe("six-context canonical fixture journey", () => {
       await expect(hostPage.getByText("PLAN_PROPOSED")).toBeVisible();
       for (const page of pages) {
         await page.reload();
-        await page.getByRole("button", { name: /accept plan/i }).click();
+        await expect(page.getByText("PLAN_PROPOSED")).toBeVisible();
+        const acceptButton = page.getByRole("button", { name: /accept plan/i });
+        await expect(acceptButton).toBeEnabled();
+        await acceptButton.scrollIntoViewIfNeeded();
+        await acceptButton.click();
+        await expect(page.getByText(/your decision:\s*accept/i)).toBeVisible();
       }
       await hostPage.reload();
       await expect(hostPage.getByText("READY_SIM")).toBeVisible();

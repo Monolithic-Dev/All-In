@@ -422,8 +422,8 @@ export default function OccasionPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 px-6 py-12">
-      <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-300">
+    <main className="app-shell flex min-h-screen max-w-5xl flex-col gap-6">
+      <div className="surface-muted flex items-center justify-between px-4 py-3 text-xs font-semibold text-amber-700 dark:text-amber-200">
         <span>FIXTURE MODE — Synthetic evidence only. No external writes.</span>
         <span>Rev {shared?.rev ?? "-"}</span>
       </div>
@@ -431,7 +431,7 @@ export default function OccasionPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+          className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-600 dark:text-red-200"
         >
           {error}
         </div>
@@ -443,7 +443,7 @@ export default function OccasionPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, ease: "easeOut" }}
-          className="rounded-2xl border border-stone-800 bg-stone-900/60 p-6"
+          className="surface p-6 sm:p-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -455,7 +455,7 @@ export default function OccasionPage() {
                 members · private inputs stay hidden
               </p>
             </div>
-            <span className="rounded-full border border-stone-700 bg-stone-800 px-3 py-1 text-xs font-semibold text-amber-300">
+            <span className="status-pill px-3 py-1.5">
               {shared.state}
             </span>
           </div>
@@ -463,7 +463,7 @@ export default function OccasionPage() {
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
               href={`/o/${occasionId}/discover`}
-              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300"
+              className="btn-secondary px-3 py-2 text-xs"
             >
               Discover venues
             </Link>
@@ -471,7 +471,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleIssueInvite}
               disabled={busy || !me?.csrf}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
+              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
               Issue Invite Link
             </button>
@@ -479,7 +479,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleFreezeRoster}
               disabled={busy || !me?.csrf}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
+              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
               Freeze Roster
             </button>
@@ -487,7 +487,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleRegisterEvidence}
               disabled={busy || !me?.csrf}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-100 hover:bg-stone-700 disabled:opacity-50"
+              className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
             >
               Register Fixture Evidence
             </button>
@@ -496,7 +496,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={handleRepair}
                 disabled={busy || !me?.csrf}
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-500/20 dark:text-red-200 disabled:opacity-50"
+                className="btn-danger px-3 py-2 text-xs disabled:opacity-50"
               >
                 Start Repair
               </button>
@@ -505,7 +505,7 @@ export default function OccasionPage() {
               type="button"
               onClick={handleSolve}
               disabled={busy || !me?.csrf || !batchId}
-              className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+              className="btn-primary px-4 py-2 text-xs disabled:opacity-50"
             >
               Run Deterministic Solver
             </button>
@@ -528,7 +528,7 @@ export default function OccasionPage() {
                     type="button"
                     onClick={() => handlePropose(cand.candidateId)}
                     disabled={busy || !me?.csrf}
-                    className="rounded bg-amber-500 px-3 py-1 font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+                    className="btn-primary rounded-lg px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Propose Candidate
                   </button>
@@ -538,7 +538,7 @@ export default function OccasionPage() {
           )}
 
           {inviteToken && (
-            <div className="mt-4 rounded-lg border border-stone-700 bg-stone-950 p-3 text-xs text-stone-300">
+            <div className="surface-muted mt-4 p-3 text-xs text-stone-300">
               Invite Token:{" "}
               <code className="select-all text-amber-300">{inviteToken}</code>
             </div>
@@ -557,7 +557,7 @@ export default function OccasionPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
-          className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6"
+          className="surface border-amber-500/25 p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -590,7 +590,7 @@ export default function OccasionPage() {
       >
         <form
           onSubmit={handleSaveConstraints}
-          className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6"
+          className="surface flex flex-col gap-4 p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-stone-100">
@@ -611,7 +611,7 @@ export default function OccasionPage() {
               max={10000}
               value={budgetRupees}
               onChange={(e) => setBudgetRupees(Number(e.target.value))}
-              className="rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm text-stone-300">
@@ -620,13 +620,13 @@ export default function OccasionPage() {
               type="text"
               value={dietaryTag}
               onChange={(e) => setDietaryTag(e.target.value)}
-              className="rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-stone-100"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={busy || !me?.csrf}
-            className="rounded-lg bg-stone-100 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-white disabled:opacity-50"
+            className="btn-secondary w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
             Save Private Constraints
           </button>
@@ -635,12 +635,12 @@ export default function OccasionPage() {
           )}
         </form>
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6">
+        <div className="surface flex flex-col gap-4 p-6">
           <h2 className="text-lg font-semibold text-stone-100">
             My Proposal & Consent
           </h2>
           {ownProposal ? (
-            <div className="rounded-lg border border-stone-700 bg-stone-950 p-4 text-sm text-stone-200">
+            <div className="surface-muted p-4 text-sm text-stone-200">
               <p className="font-medium text-amber-300">
                 {ownProposal.venueLabel}
               </p>
@@ -666,7 +666,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={() => handleConsent("ACCEPT")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="relative z-10 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-emerald-400 disabled:opacity-50"
+                className="btn-primary relative z-10 border-emerald-300/40 bg-emerald-400 px-4 py-2 text-xs disabled:opacity-50"
               >
                 Accept Plan (Rev {shared.rev})
               </button>
@@ -674,7 +674,7 @@ export default function OccasionPage() {
                 type="button"
                 onClick={() => handleConsent("DECLINE")}
                 disabled={busy || !me?.csrf || !ownProposal}
-                className="relative z-10 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-500/20 disabled:opacity-50"
+                className="btn-danger relative z-10 px-4 py-2 text-xs disabled:opacity-50"
               >
                 Decline
               </button>
@@ -683,7 +683,7 @@ export default function OccasionPage() {
                   type="button"
                   onClick={handleReceipt}
                   disabled={busy || !me?.csrf || !ownProposal}
-                  className="relative z-10 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-400 disabled:opacity-50"
+                  className="btn-primary relative z-10 px-4 py-2 text-xs disabled:opacity-50"
                 >
                   Issue Simulated Receipt
                 </button>

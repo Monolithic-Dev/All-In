@@ -112,16 +112,16 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main className="app-shell max-w-6xl">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">Plan together, privately</p>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Your planning space</h1>
+          <p className="eyebrow mb-2">Plan together, privately</p>
+          <h1 className="text-4xl font-semibold tracking-[-0.04em] text-white">Your planning space</h1>
           <p className="text-sm text-zinc-400">
             Draft an outing, invite your group, and reach a plan everyone can approve.
           </p>
         </div>
-        <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+        <span className="status-pill px-3 py-1.5">
           FIXTURE MODE · Zero External Writes
         </span>
       </div>
@@ -129,7 +129,7 @@ export default function DashboardPage() {
       {error && (
         <div
           role="alert"
-          className="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+          className="mb-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-200"
         >
           {error}
         </div>
@@ -138,7 +138,7 @@ export default function DashboardPage() {
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-8 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900/80 p-6"
+        className="surface mb-8 border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900/80 p-6"
       >
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-300">
           <Sparkles className="h-4 w-4" />
@@ -155,12 +155,12 @@ export default function DashboardPage() {
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
             placeholder="Describe your outing (e.g. Team lunch for 5 in Koramangala under ₹500 veg)"
-            className="flex-1 rounded-xl border border-white/10 bg-zinc-950/90 px-4 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+            className="field-control flex-1 px-4 py-2.5 text-sm"
           />
           <button
             type="submit"
             disabled={busy}
-            className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
+            className="btn-primary px-5 py-2.5 text-sm disabled:opacity-50"
           >
             {busy ? "Drafting…" : "Auto-fill details"}
           </button>
@@ -174,7 +174,7 @@ export default function DashboardPage() {
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.45 }}
           onSubmit={handleCreate}
-          className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-6"
+          className="surface flex flex-col gap-4 p-6"
         >
           <div className="flex items-center gap-2 text-base font-semibold text-white">
             <Plus className="h-4 w-4 text-amber-400" />
@@ -187,7 +187,7 @@ export default function DashboardPage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -197,7 +197,7 @@ export default function DashboardPage() {
               required
               value={areaLabel}
               onChange={(e) => setAreaLabel(e.target.value)}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -209,13 +209,13 @@ export default function DashboardPage() {
               required
               value={targetSize}
               onChange={(e) => setTargetSize(Number(e.target.value))}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="mt-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 disabled:opacity-50"
+            className="btn-primary mt-2 w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
             {busy ? "Creating…" : "Create occasion"}
           </button>
@@ -227,7 +227,7 @@ export default function DashboardPage() {
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.45, delay: 0.08 }}
           onSubmit={handleRedeem}
-          className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-6"
+          className="surface flex flex-col gap-4 p-6"
         >
           <div className="flex items-center gap-2 text-base font-semibold text-white">
             <Ticket className="h-4 w-4 text-emerald-400" />
@@ -241,13 +241,13 @@ export default function DashboardPage() {
               value={inviteToken}
               onChange={(e) => setInviteToken(e.target.value)}
               placeholder="Paste invite token..."
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="field-control px-3 py-2 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="mt-auto rounded-lg border border-white/15 bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:opacity-50"
+            className="btn-secondary mt-auto w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
             {busy ? "Joining…" : "Join occasion"}
           </button>
@@ -258,7 +258,7 @@ export default function DashboardPage() {
         <h2 className="mb-4 text-lg font-semibold text-white">
           Session Privacy Notice
         </h2>
-        <p className="rounded-xl border border-white/10 bg-zinc-900/40 p-6 text-sm text-zinc-400">
+        <p className="surface-muted p-6 text-sm text-zinc-400">
           Occasion workspaces are private and session-scoped. Create an occasion
           or paste an invite token above to enter.
         </p>

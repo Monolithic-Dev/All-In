@@ -37,11 +37,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-6 py-12">
+    <main className="app-shell flex min-h-[calc(100vh-4rem)] max-w-md items-center px-6 py-12">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full rounded-2xl border border-white/10 bg-zinc-900/70 p-8 shadow-2xl backdrop-blur-xl"
+        className="surface w-full p-8 sm:p-9"
       >
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
@@ -58,7 +58,7 @@ export default function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+          className="mb-4 rounded-xl border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-600 dark:text-red-200"
           >
             {error}
           </div>
@@ -73,7 +73,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="aarav@example.com"
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+              className="field-control px-3 py-2.5 text-sm"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-300">
@@ -83,13 +83,13 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"
+              className="field-control px-3 py-2.5 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 disabled:opacity-50"
+            className="btn-primary mt-2 w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
@@ -103,7 +103,7 @@ export default function LoginPage() {
         <a
           href="/api/v1/auth/google"
           aria-label="Continue with Google"
-          className="flex items-center justify-center gap-3 rounded-lg border border-white/15 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow-sm transition hover:bg-zinc-100"
+          className="btn-secondary w-full border-white/30 bg-white px-4 py-2.5 text-sm text-zinc-900 shadow-sm hover:bg-zinc-100"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
             <path fill="#4285F4" d="M21.35 12.23c0-.74-.07-1.45-.21-2.13H12v4.03h5.24a4.48 4.48 0 0 1-1.95 2.94v2.45h3.16c1.85-1.7 2.9-4.2 2.9-7.29Z" />
