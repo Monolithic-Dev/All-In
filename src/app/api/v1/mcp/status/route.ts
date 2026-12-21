@@ -1,6 +1,7 @@
 import {
   FIXTURE_MCP_CAPABILITIES,
   fetchFixtureEvidenceBundle,
+  searchFixtureRestaurants,
 } from "@/adapters/mcp/fixtureAdapter";
 import { probeSwiggyMcp } from "@/adapters/mcp/swiggyClient";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
       capabilities,
       requiresAuth: env.APP_MODE !== "FIXTURE" && !user,
       sampleFacts: facts,
+      sampleRestaurants: searchFixtureRestaurants(area),
     },
     200,
     requestId,
