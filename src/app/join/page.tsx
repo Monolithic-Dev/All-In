@@ -42,7 +42,7 @@ export default function JoinPage() {
   }
 
   return (
-    <main className="app-shell grid min-h-[calc(100svh-4.5rem)] items-center gap-10 py-10 lg:grid-cols-[1fr_.9fr] lg:gap-20">
+    <main className="app-shell grid min-w-0 min-h-[calc(100svh-4.5rem)] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,.9fr)] lg:gap-20">
       <section>
         <p className="eyebrow">Join an outing</p>
         <h1 className="mt-5 max-w-xl text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.96] tracking-[-0.08em] text-[var(--ink)]">Bring your constraints. Keep them private.</h1>
