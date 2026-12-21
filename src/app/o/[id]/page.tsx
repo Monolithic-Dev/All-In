@@ -712,16 +712,6 @@ export default function OccasionPage() {
               >
                 Decline
               </button>
-              {shared.state === "READY_SIM" && (
-                <button
-                  type="button"
-                  onClick={handleReceipt}
-                  disabled={busy || !me?.csrf || !ownProposal}
-                  className="btn-primary relative z-10 px-4 py-2 text-xs disabled:opacity-50"
-                >
-                  Issue simulated receipt
-                </button>
-              )}
             </div>
           )}
 
