@@ -16,7 +16,22 @@ interface McpStatusResponse {
   status: string;
   capabilities: { mode: string; allowExternalWrites: boolean; allowedTools: string[] };
   sampleFacts: EvidenceFact[];
+  sampleRestaurants?: SampleRestaurant[];
   live?: { configured?: boolean; tools?: Array<{ name: string; allowed: boolean }> };
+}
+
+interface SampleRestaurant {
+  id: string;
+  name: string;
+  cuisine: string[];
+  locality: string;
+  area?: string;
+  rating: number;
+  costForTwoPaise: number;
+  imageUrl?: string;
+  distanceKm: number;
+  vegOnly?: boolean;
+  offerLabel?: string;
 }
 
 interface Restaurant {
@@ -194,7 +209,92 @@ export default function IntegrationsPage() {
           </details>
         )}
 
-        {isConnected && <div className="mt-10 border-t border-[var(--line)] pt-7"><div className="mb-4 flex items-end justify-between gap-4"><div><p className="eyebrow">Read-only results</p><h3 className="mt-1 text-xl font-semibold text-[var(--ink)]">Dineout venues</h3><p className="mt-1 text-xs text-[var(--muted)]">Live results from the connected evidence source for {area}.</p></div><span className="text-xs font-semibold text-[var(--success)]">{restaurants.length} found</span></div>{restaurants.length === 0 ? <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-4 text-sm text-[var(--muted)]">Check evidence to load venues.</p> : <div className="grid gap-4 md:grid-cols-2">{restaurants.map((restaurant) => <article key={restaurant.id} className="surface overflow-hidden">{restaurant.imageUrl && <Image src={restaurant.imageUrl} alt="" width={640} height={256} unoptimized className="h-32 w-full object-cover" />}<div className="p-4"><h4 className="font-semibold text-[var(--ink)]">{restaurant.name}</h4><p className="mt-1 text-xs text-[var(--muted)]">{restaurant.locality ?? restaurant.area ?? area}</p><div className="mt-3 flex flex-wrap gap-2 text-[11px] text-[var(--muted)]">{restaurant.rating?.value && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] px-2 py-1 text-[var(--success)]"><Star size={12} weight="fill" aria-hidden="true" />{restaurant.rating.value}</span>}{restaurant.costForTwo && <span className="rounded-full bg-[var(--surface-soft)] px-2 py-1">{restaurant.costForTwo}</span>}{restaurant.distance && <span className="rounded-full bg-[var(--surface-soft)] px-2 py-1">{restaurant.distance}</span>}</div></div></article>)}</div>}</div>}
+        {(() => {
+          const showingLive = isConnected && restaurants.length > 0;
+          const fallbackVenues = data?.sampleRestaurants ?? [];
+          if (!showingLive && fallbackVenues.length === 0) return null;
+          return (
+            <div className="mt-10 border-t border-[var(--line)] pt-7">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="eyebrow">{showingLive ? "Live Dineout results" : "Venue preview · demo catalog"}</p>
+                  <h3 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[var(--ink)]">
+                    {showingLive ? `Restaurants in ${area}` : `Featured spots around ${area}`}
+                  </h3>
+                  <p className="mt-1 text-xs text-[var(--muted)]">
+                    {showingLive
+                      ? "Read-only venues returned by your connected Swiggy Dineout MCP server."
+                      : "Preview of how restaurants appear once Swiggy Dineout MCP is connected. Connect above for live listings."}
+                  </p>
+                </div>
+                <span className="status-pill px-3 py-1 text-[11px]">
+                  <CheckCircle size={14} weight="duotone" aria-hidden="true" />
+                  {showingLive ? `${restaurants.length} live` : `${fallbackVenues.length} demo venues`}
+                </span>
+              </div>
+
+              {showingLive ? (
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {restaurants.map((restaurant) => (
+                    <article key={restaurant.id} className="group overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition-all hover:-translate-y-0.5 hover:border-[var(--teal)]">
+                      <div className="relative h-40 w-full overflow-hidden bg-[var(--surface-soft)]">
+                        {restaurant.imageUrl && (
+                          <Image src={restaurant.imageUrl} alt={restaurant.name} fill unoptimized className="object-cover transition-transform duration-300 group-hover:scale-105" />
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 to-transparent" />
+                        {restaurant.rating?.value && (
+                          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--success)] px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+                            <Star size={12} weight="fill" aria-hidden="true" />{restaurant.rating.value}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-4">
+                        <h4 className="line-clamp-1 text-base font-semibold text-[var(--ink)]">{restaurant.name}</h4>
+                        <p className="mt-1 line-clamp-1 text-xs text-[var(--muted)]">{restaurant.locality ?? restaurant.area ?? area}</p>
+                        <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
+                          <span>{restaurant.distance ?? "Nearby"}</span>
+                          <span className="font-semibold text-[var(--ink)]">{restaurant.costForTwo ?? "Price varies"}</span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {fallbackVenues.map((venue) => (
+                    <article key={venue.id} className="group overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition-all hover:-translate-y-0.5 hover:border-[var(--teal)]">
+                      <div className="relative h-40 w-full overflow-hidden bg-[var(--surface-soft)]">
+                        {venue.imageUrl && (
+                          <Image src={venue.imageUrl} alt={venue.name} fill unoptimized className="object-cover transition-transform duration-300 group-hover:scale-105" />
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent" />
+                        {venue.offerLabel && (
+                          <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[var(--coral)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                            {venue.offerLabel}
+                          </span>
+                        )}
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--success)] px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+                          <Star size={12} weight="fill" aria-hidden="true" />{venue.rating.toFixed(1)}
+                        </span>
+                      </div>
+                      <div className="p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="line-clamp-1 text-base font-semibold text-[var(--ink)]">{venue.name}</h4>
+                          {venue.vegOnly && <span className="shrink-0 text-[10px] font-bold text-[var(--success)]">● VEG</span>}
+                        </div>
+                        <p className="mt-1 line-clamp-1 text-xs text-[var(--muted)]">{venue.cuisine.join(", ")}</p>
+                        <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
+                          <span>{venue.locality} · {venue.distanceKm} km</span>
+                          <span className="font-semibold text-[var(--ink)]">₹{Math.round(venue.costForTwoPaise / 100)} for two</span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </section>
     </main>
   );
