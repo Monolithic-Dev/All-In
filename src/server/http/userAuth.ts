@@ -1,8 +1,8 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "../db";
-import { userAccount } from "../db/schema";
+import { userAccount, userSession } from "../db/schema";
 import { getEnv } from "../env";
 import { AppError } from "./response";
 import { deriveCsrfToken } from "../security/crypto";
@@ -11,8 +11,10 @@ import {
   SUPABASE_ACCESS_COOKIE,
   type SupabaseUser,
 } from "../auth/supabase";
+import { generateToken, sha256 } from "../security/crypto";
 
 export const USER_COOKIE_NAME = "allin_user";
+export const USER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const SUPABASE_MANAGED_PASSWORD_HASH = "supabase-managed";
 
 /**
@@ -110,42 +112,69 @@ export function verifyUserCookie(value: string): string | null {
   return userId;
 }
 
+/**
+ * Creates a revocable account session. The raw token is returned only to the
+ * route that sets the HttpOnly cookie; the database stores its digest.
+ */
+export async function createUserSession(userId: string) {
+  const { raw, hash } = generateToken();
+  const expiresAt = new Date(Date.now() + USER_SESSION_TTL_SECONDS * 1000);
+  await getDb().insert(userSession).values({
+    id: randomUUID(),
+    userId,
+    tokenHash: hash,
+    expiresAt,
+  });
+  return { token: raw, expiresAt };
+}
+
+/** Revokes the database session bound to an account cookie, if present. */
+export async function revokeUserSession(rawToken: string | undefined) {
+  if (!rawToken) return;
+  await getDb()
+    .update(userSession)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(eq(userSession.tokenHash, sha256(rawToken)), isNull(userSession.revokedAt)),
+    );
+}
+
 export async function requireUser() {
   const cookieStore = await cookies();
+  const raw = cookieStore.get(USER_COOKIE_NAME)?.value;
+  if (raw) {
+    const db = getDb();
+    const [user] = await db
+      .select({
+        id: userAccount.id,
+        email: userAccount.email,
+        displayName: userAccount.displayName,
+        defaultArea: userAccount.defaultArea,
+        defaultBudgetPaise: userAccount.defaultBudgetPaise,
+        dietaryPreferences: userAccount.dietaryPreferences,
+        createdAt: userAccount.createdAt,
+      })
+      .from(userAccount)
+      .innerJoin(userSession, eq(userSession.userId, userAccount.id))
+      .where(
+        and(
+          eq(userSession.tokenHash, sha256(raw)),
+          isNull(userSession.revokedAt),
+          gt(userSession.expiresAt, new Date()),
+        ),
+      )
+      .limit(1);
+    if (user) return user;
+    throw new AppError(401, "UNAUTHORIZED", "Invalid or expired user session.");
+  }
+
   const supabaseToken = cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value;
   if (supabaseToken) {
     const supabaseUser = await getSupabaseUser(supabaseToken);
-    if (supabaseUser) {
-      return syncSupabaseUserAccount(supabaseUser);
-    }
+    if (supabaseUser) return syncSupabaseUserAccount(supabaseUser);
   }
-  const raw = cookieStore.get(USER_COOKIE_NAME)?.value;
-  if (!raw) {
-    throw new AppError(401, "UNAUTHORIZED", "Please sign in to continue.");
-  }
-  const userId = verifyUserCookie(raw);
-  if (!userId) {
-    throw new AppError(401, "UNAUTHORIZED", "Invalid user session.");
-  }
-  const db = getDb();
-  const [user] = await db
-    .select({
-      id: userAccount.id,
-      email: userAccount.email,
-      displayName: userAccount.displayName,
-      defaultArea: userAccount.defaultArea,
-      defaultBudgetPaise: userAccount.defaultBudgetPaise,
-      dietaryPreferences: userAccount.dietaryPreferences,
-      createdAt: userAccount.createdAt,
-    })
-    .from(userAccount)
-    .where(eq(userAccount.id, userId))
-    .limit(1);
 
-  if (!user) {
-    throw new AppError(401, "UNAUTHORIZED", "Account not found.");
-  }
-  return user;
+  throw new AppError(401, "UNAUTHORIZED", "Please sign in to continue.");
 }
 
 /**
@@ -153,11 +182,11 @@ export async function requireUser() {
  * the httpOnly account or Supabase access cookie. The profile page obtains it
  * from its authenticated GET and echoes it on PATCH.
  */
-export async function getUserCsrfToken(): Promise<string> {
+export async function getUserCsrfToken(rawOverride?: string): Promise<string> {
   const cookieStore = await cookies();
-  const raw =
-    cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value ??
-    cookieStore.get(USER_COOKIE_NAME)?.value;
+  const raw = rawOverride ??
+    cookieStore.get(USER_COOKIE_NAME)?.value ??
+    cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value;
   if (!raw) throw new AppError(401, "UNAUTHORIZED", "Please sign in to continue.");
   return deriveCsrfToken(raw);
 }

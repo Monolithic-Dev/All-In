@@ -54,6 +54,7 @@ export async function POST(request: Request) {
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24,
     });
 
     return res;

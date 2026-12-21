@@ -19,6 +19,7 @@ export function Navbar() {
   const [account, setAccount] = useState<{ displayName: string; email: string } | null>(null);
   const [accountLoading, setAccountLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
+  const isOutingWorkspace = pathname?.startsWith("/o/") ?? false;
 
   useEffect(() => {
     let active = true;
@@ -77,7 +78,7 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-0.5 sm:gap-2">
-          {NAV_LINKS.map((item) => {
+          {!isOutingWorkspace && NAV_LINKS.map((item) => {
             const Icon = item.icon;
             const active = pathname?.startsWith(item.href);
             return (

@@ -551,3 +551,34 @@ export const userAccount = pgTable("user_account", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * Revocable account session for password-authenticated users.
+ * Only a SHA-256 token digest is stored; the raw bearer token remains in an
+ * HttpOnly cookie. Expiry and revocation are checked on every account request
+ * so logout invalidates the server-side session as well as the browser cookie.
+ */
+export const userSession = pgTable(
+  "user_session",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => userAccount.id, { onDelete: "cascade" }),
+    tokenHash: bytea("token_hash").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastSeen: timestamp("last_seen", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("user_session_user_idx").on(t.userId, t.revokedAt),
+    index("user_session_expiry_idx").on(t.expiresAt),
+    check("user_session_token_hash_len_check", sql`octet_length(${t.tokenHash}) = 32`),
+    check("user_session_expiry_check", sql`${t.expiresAt} > ${t.createdAt}`),
+  ],
+);

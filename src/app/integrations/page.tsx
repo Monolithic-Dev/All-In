@@ -115,6 +115,7 @@ export default function IntegrationsPage() {
   useEffect(() => { void fetchEvidence("Indiranagar"); }, []);
 
   const isConnected = data?.status === "connected";
+  const liveDiscoveryEnabled = Boolean(data && data.capabilities.mode !== "FIXTURE");
   return (
     <main className="app-shell max-w-5xl overflow-x-clip">
       <motion.header initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mb-10 flex flex-wrap items-end justify-between gap-6">
@@ -122,7 +123,11 @@ export default function IntegrationsPage() {
           <p className="eyebrow">Evidence connection</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-[.96] tracking-[-.08em] text-[var(--ink)]">Connect the facts behind the plan.</h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-[var(--muted)] sm:text-base">Read-only Dineout evidence for menus, charges, time windows, and capacity signals. This workspace cannot place an order or charge a payment method.</p>
-          <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Connect Swiggy Dineout</a>
+          {liveDiscoveryEnabled ? (
+            <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Connect Swiggy Dineout</a>
+          ) : (
+            <button type="button" disabled className="btn-secondary mt-6 px-4 py-3 text-sm" title="Live provider access is disabled in the synthetic demo environment"><Plug size={17} weight="duotone" aria-hidden="true" />Live connection disabled in demo</button>
+          )}
         </div>
         <span className="status-pill px-3.5 py-1.5"><CheckCircle size={16} weight="duotone" aria-hidden="true" />{loading ? "Checking…" : isConnected ? "Connected · read-only" : "Demo evidence"}</span>
       </motion.header>

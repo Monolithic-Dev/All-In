@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, LockKeyhole, ShieldCheck } from "@/components/ProductIcon";
+import { ArrowLeft, LockKeyhole } from "@/components/ProductIcon";
 import { OccasionNav } from "@/components/occasion/OccasionNav";
+import { ModeBanner } from "@/components/ModeBanner";
 
 interface JourneyStateCardProps {
   title: string;
@@ -43,6 +44,10 @@ export function JourneyStateCard({
         </div>
       )}
 
+      <div className="mt-3">
+        <ModeBanner compact />
+      </div>
+
       <section className="surface mt-4 overflow-hidden p-6 sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-5 border-b border-[var(--line)] pb-6">
           <div>
@@ -59,10 +64,6 @@ export function JourneyStateCard({
 
         <div className="mt-7 text-sm leading-7 text-[var(--muted)]">{children}</div>
 
-        <div className="mt-8 flex items-start gap-3 border-t border-[var(--line)] pt-5 text-xs leading-5 text-[var(--muted)]">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
-          <p>Illustrative demo evidence is source-labelled and read-only. AllIn never books a table, charges a payment method, or sends an external provider write.</p>
-        </div>
       </section>
     </main>
   );

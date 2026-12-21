@@ -29,6 +29,13 @@
       "when": 1797617000000,
       "tag": "0003_add_closed_occasion_state",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797825831702,
+      "tag": "0004_shiny_hellcat",
+      "breakpoints": true
     }
   ]
 }
