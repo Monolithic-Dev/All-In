@@ -1,33 +1,14 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MapPinLine } from "@phosphor-icons/react";
 
-const POPULAR_AREAS = [
-  "Indiranagar, Bengaluru",
-  "Koramangala, Bengaluru",
-  "HSR Layout, Bengaluru",
-  "MG Road, Bengaluru",
-  "Whitefield, Bengaluru",
-  "Jayanagar, Bengaluru",
-  "Gandhipuram, Coimbatore",
-  "RS Puram, Coimbatore",
-  "Peelamedu, Coimbatore",
-  "Race Course, Coimbatore",
-  "T. Nagar, Chennai",
-  "Anna Nagar, Chennai",
-  "Adyar, Chennai",
-  "Banjara Hills, Hyderabad",
-  "Jubilee Hills, Hyderabad",
-  "Hitech City, Hyderabad",
-  "Bandra West, Mumbai",
-  "Lower Parel, Mumbai",
-  "Andheri West, Mumbai",
-  "Connaught Place, New Delhi",
-  "Hauz Khas, New Delhi",
-  "Koregaon Park, Pune",
-  "Panampilly Nagar, Kochi",
-];
+interface SuggestionItem {
+  id: string;
+  label: string;
+  secondary?: string;
+  source: string;
+}
 
 interface LocationAutocompleteProps {
   value: string;
@@ -45,7 +26,8 @@ export function LocationAutocomplete({
   className = "field-control py-3 pl-9 pr-4 text-sm",
 }: LocationAutocompleteProps) {
   const [open, setOpen] = useState(false);
-  const [remoteSuggestions, setRemoteSuggestions] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
@@ -62,27 +44,29 @@ export function LocationAutocomplete({
 
   useEffect(() => {
     const query = value.trim();
-    if (!open || query.length < 3) {
-      setRemoteSuggestions([]);
+    if (!open || query.length < 2) {
+      setSuggestions([]);
+      setLoading(false);
       return;
     }
+
     const controller = new AbortController();
     const timer = setTimeout(async () => {
+      setLoading(true);
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&q=${encodeURIComponent(query)}`,
-          { signal: controller.signal, headers: { Accept: "application/json" } },
-        );
+        const res = await fetch(`/api/v1/locations/autocomplete?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
         if (!res.ok) return;
-        const rows = (await res.json()) as Array<{ display_name?: string }>;
-        const formatted = rows
-          .map((row) => row.display_name?.split(",").slice(0, 3).map((part) => part.trim()).join(", "))
-          .filter((item): item is string => Boolean(item));
-        setRemoteSuggestions(Array.from(new Set(formatted)));
+        const body = (await res.json()) as { suggestions?: SuggestionItem[] };
+        setSuggestions(Array.isArray(body.suggestions) ? body.suggestions : []);
       } catch {
-        // Silent fallback to curated Indian locality suggestions
+        // Ignore aborted requests
+      } finally {
+        setLoading(false);
       }
-    }, 300);
+    }, 250);
 
     return () => {
       clearTimeout(timer);
@@ -90,20 +74,13 @@ export function LocationAutocomplete({
     };
   }, [value, open]);
 
-  const suggestions = useMemo(() => {
-    const query = value.trim().toLowerCase();
-    const localMatches = POPULAR_AREAS.filter((area) =>
-      !query || area.toLowerCase().includes(query) || query.split(/[,\s]+/).some((term) => term.length > 1 && area.toLowerCase().includes(term)),
-    );
-    const merged = Array.from(new Set([...localMatches, ...remoteSuggestions]));
-    return merged.slice(0, 7);
-  }, [value, remoteSuggestions]);
-
-  function selectSuggestion(item: string) {
-    onChange(item);
+  function selectSuggestion(item: SuggestionItem) {
+    onChange(item.label);
     setOpen(false);
     setActiveIndex(-1);
   }
+
+  const showDropdown = open && value.trim().length >= 2 && (loading || suggestions.length > 0);
 
   return (
     <div ref={containerRef} className="relative">
@@ -120,7 +97,7 @@ export function LocationAutocomplete({
         autoComplete="off"
         role="combobox"
         aria-controls={listboxId}
-        aria-expanded={open && suggestions.length > 0}
+        aria-expanded={showDropdown}
         aria-autocomplete="list"
         onFocus={() => setOpen(true)}
         onChange={(event) => {
@@ -147,31 +124,35 @@ export function LocationAutocomplete({
         className={className}
       />
 
-      {open && suggestions.length > 0 && (
+      {showDropdown && (
         <ul
           id={listboxId}
           role="listbox"
           className="absolute z-40 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-lg"
         >
-          {suggestions.map((item, idx) => (
-            <li key={item} role="option" aria-selected={idx === activeIndex}>
-              <button
-                type="button"
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  selectSuggestion(item);
-                }}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                  idx === activeIndex
-                    ? "bg-[color-mix(in_srgb,var(--teal)_12%,var(--surface))] text-[var(--teal)]"
-                    : "text-[var(--ink)] hover:bg-[var(--surface-soft)]"
-                }`}
-              >
-                <MapPinLine size={15} weight="duotone" className="shrink-0 text-[var(--teal)]" aria-hidden="true" />
-                <span className="truncate">{item}</span>
-              </button>
-            </li>
-          ))}
+          {loading && suggestions.length === 0 ? (
+            <li className="px-3 py-2 text-xs text-[var(--muted)]">Searching locations…</li>
+          ) : (
+            suggestions.map((item, idx) => (
+              <li key={item.id} role="option" aria-selected={idx === activeIndex}>
+                <button
+                  type="button"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    selectSuggestion(item);
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                    idx === activeIndex
+                      ? "bg-[color-mix(in_srgb,var(--teal)_12%,var(--surface))] text-[var(--teal)]"
+                      : "text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+                  }`}
+                >
+                  <MapPinLine size={15} weight="duotone" className="shrink-0 text-[var(--teal)]" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              </li>
+            ))
+          )}
         </ul>
       )}
     </div>
