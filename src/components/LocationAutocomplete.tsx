@@ -11,6 +11,7 @@ interface SuggestionItem {
 }
 
 interface LocationAutocompleteProps {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -19,6 +20,7 @@ interface LocationAutocompleteProps {
 }
 
 export function LocationAutocomplete({
+  id,
   value,
   onChange,
   placeholder = "Search locality or city",
@@ -91,6 +93,7 @@ export function LocationAutocomplete({
         aria-hidden="true"
       />
       <input
+        id={id}
         required={required}
         value={value}
         placeholder={placeholder}

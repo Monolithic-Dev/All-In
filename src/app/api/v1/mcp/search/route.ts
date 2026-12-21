@@ -1,16 +1,10 @@
 import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
+import { resolveAreaCoordinates } from "@/server/geo/resolveCoordinates";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
 import { getSwiggyAccessToken } from "@/server/auth/swiggy";
 import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 import { getEnv } from "@/server/env";
 import { requireUser } from "@/server/http/userAuth";
-
-const AREAS: Record<string, { latitude: number; longitude: number }> = {
-  indiranagar: { latitude: 12.9784, longitude: 77.6408 },
-  koramangala: { latitude: 12.9352, longitude: 77.6245 },
-  bengaluru: { latitude: 12.9716, longitude: 77.5946 },
-  bangalore: { latitude: 12.9716, longitude: 77.5946 },
-};
 
 export async function GET(request: Request) {
   const requestId = getRequestId(request);
@@ -19,9 +13,8 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const query = url.searchParams.get("query")?.trim() || "restaurant";
     const area = url.searchParams.get("area")?.trim() || "Indiranagar";
-    const areaKey = area.toLowerCase();
-    const matchedCoordinates = AREAS[areaKey];
-    const coordinates = matchedCoordinates ?? AREAS.bengaluru;
+    const resolved = await resolveAreaCoordinates(area);
+    const coordinates = { latitude: resolved.latitude, longitude: resolved.longitude };
     const env = getEnv();
     const user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser();
     const accessToken = user ? (await getSwiggyAccessToken(user.id)) ?? undefined : undefined;
@@ -41,8 +34,9 @@ export async function GET(request: Request) {
         {
           source: "FIXTURE",
           reason,
-          areaResolved: matchedCoordinates ? area : "Bengaluru",
-          areaFallback: !matchedCoordinates,
+          areaResolved: resolved.label,
+          areaProvider: resolved.provider,
+          areaFallback: resolved.provider === "fallback",
           restaurants: [],
         },
         200,
@@ -52,8 +46,9 @@ export async function GET(request: Request) {
     return jsonResponse(
       {
         source: "SWIGGY_MCP",
-        areaResolved: matchedCoordinates ? area : "Bengaluru",
-        areaFallback: !matchedCoordinates,
+        areaResolved: resolved.label,
+        areaProvider: resolved.provider,
+        areaFallback: resolved.provider === "fallback",
         result,
       },
       200,

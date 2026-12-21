@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import { LocationAutocomplete } from "@/components/LocationAutocomplete";
 import {
   ArrowRight,
   Check,
@@ -214,7 +215,7 @@ export default function ProfilePage() {
           </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)] sm:col-span-2">Display name<span className="font-normal text-[var(--muted)]">How you want to be addressed.</span><input type="text" required value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="field-control px-3.5 py-3 text-sm" /></label>
-            <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)] sm:col-span-2">Default area<span className="font-normal text-[var(--muted)]">Used to prefill your next outing.</span><input type="text" required value={defaultArea} onChange={(event) => setDefaultArea(event.target.value)} className="field-control px-3.5 py-3 text-sm" /></label>
+            <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)] sm:col-span-2">Default area<span className="font-normal text-[var(--muted)]">Used to prefill your next outing.</span><LocationAutocomplete required value={defaultArea} onChange={setDefaultArea} placeholder="Search locality or city" className="field-control py-3 pl-9 pr-4 text-sm" /></label>
             <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Private max budget<span className="font-normal text-[var(--muted)]">INR per outing.</span><input type="number" min={50} max={100000} value={budgetRupees} onChange={(event) => setBudgetRupees(Number(event.target.value))} className="field-control px-3.5 py-3 text-sm" /></label>
             <label className="flex flex-col gap-2 text-xs font-semibold text-[var(--ink)]">Dietary preferences<span className="font-normal text-[var(--muted)]">Separate preferences with commas.</span><input type="text" value={dietaryText} onChange={(event) => setDietaryText(event.target.value)} placeholder="veg, high-protein" className="field-control px-3.5 py-3 text-sm" /></label>
           </div>
