@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Clock3, MapPin, Search, Star } from "@/components/ProductIcon";
+import { ArrowRight, Clock3, MapPin, Plug, Search, Star } from "@/components/ProductIcon";
 
 interface Restaurant {
   id: string;
@@ -18,6 +19,7 @@ export default function DiscoverPage() {
   const { id } = useParams<{ id: string }>();
   const [query, setQuery] = useState("");
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [source, setSource] = useState<"FIXTURE" | "SWIGGY_MCP" | null>(null);
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [slotMessage, setSlotMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export default function DiscoverPage() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? "Venue search failed.");
       setRestaurants(body.restaurants ?? []);
+      setSource(body.source === "SWIGGY_MCP" ? "SWIGGY_MCP" : "FIXTURE");
       setSelected(null);
       setSlotMessage(null);
     } catch (err) {
@@ -91,7 +94,13 @@ export default function DiscoverPage() {
           <p className="eyebrow">Read-only discovery</p>
           <h1 className="mt-4 max-w-2xl text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-[0.96] tracking-[-0.08em] text-[var(--ink)]">Find a venue for the group.</h1>
         </div>
-        <p className="max-w-md text-sm leading-7 text-[var(--muted)]">Search the local evidence set, inspect one time window, and keep the decision grounded in what is actually known. Nothing here can book or charge.</p>
+        <div className="max-w-md space-y-3 text-sm leading-7 text-[var(--muted)]">
+          <p>Search {source === "SWIGGY_MCP" ? "live Swiggy Dineout read-only results" : "the local evidence set"}, inspect one time window, and keep the decision grounded in what is actually known. Nothing here can book or charge.</p>
+          <Link href="/integrations" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--teal)] hover:underline">
+            <Plug className="h-3.5 w-3.5" aria-hidden="true" />
+            {source === "SWIGGY_MCP" ? "Connected via Swiggy Dineout (read-only)" : "Manage Swiggy Dineout connection"}
+          </Link>
+        </div>
       </section>
 
       {error && <p role="alert" className="surface mt-6 border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}

@@ -79,6 +79,7 @@ function FactCard({ fact }: { fact: EvidenceFact }) {
 
 export default function IntegrationsPage() {
   const [area, setArea] = useState("Indiranagar");
+  const [searchQuery, setSearchQuery] = useState("restaurant");
   const [data, setData] = useState<McpStatusResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,11 +100,23 @@ export default function IntegrationsPage() {
     }
   }
 
-  async function searchRestaurants(targetArea: string) {
+  async function searchRestaurants(targetArea: string, targetQuery: string) {
     try {
-      const response = await fetch(`/api/v1/mcp/search?area=${encodeURIComponent(targetArea)}&query=restaurant`);
+      const response = await fetch(
+        `/api/v1/mcp/search?area=${encodeURIComponent(targetArea)}&query=${encodeURIComponent(targetQuery.trim() || "restaurant")}`,
+      );
       const body = await response.json();
-      if (!response.ok || body.source !== "SWIGGY_MCP") return;
+      if (!response.ok) {
+        setError(body.error?.message ?? "Live venue search failed.");
+        return;
+      }
+      if (body.source !== "SWIGGY_MCP") {
+        setRestaurants([]);
+        if (data?.capabilities.mode !== "FIXTURE") {
+          setError("Live Swiggy Dineout search returned demo fallback. Reconnect Swiggy Dineout or verify ALLOW_PROVIDER_READ=true.");
+        }
+        return;
+      }
       const payload = body.result?.structuredContent ?? body.result;
       const result = payload?.data ?? payload;
       setRestaurants(Array.isArray(result?.restaurants) ? result.restaurants : []);
@@ -126,7 +139,10 @@ export default function IntegrationsPage() {
           {liveDiscoveryEnabled ? (
             <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Connect Swiggy Dineout</a>
           ) : (
-            <button type="button" disabled className="btn-secondary mt-6 px-4 py-3 text-sm" title="Live provider access is disabled in the synthetic demo environment"><Plug size={17} weight="duotone" aria-hidden="true" />Live connection disabled in demo</button>
+            <div className="mt-6 space-y-2">
+              <button type="button" disabled className="btn-secondary px-4 py-3 text-sm" title="Live provider access is disabled in the synthetic demo environment"><Plug size={17} weight="duotone" aria-hidden="true" />Live connection disabled in demo</button>
+              <p className="text-xs text-[var(--muted)]">Set <code className="font-mono">APP_MODE=LIVE</code> and <code className="font-mono">ALLOW_PROVIDER_READ=true</code> in your server environment to enable read-only Swiggy Dineout discovery.</p>
+            </div>
           )}
         </div>
         <span className="status-pill px-3.5 py-1.5"><CheckCircle size={16} weight="duotone" aria-hidden="true" />{loading ? "Checking…" : isConnected ? "Connected · read-only" : "Demo evidence"}</span>
@@ -144,7 +160,7 @@ export default function IntegrationsPage() {
 
       <section className="surface p-6 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">Evidence explorer</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.05em] text-[var(--ink)]">Inspect what the planner receives.</h2><p className="mt-2 text-sm text-[var(--muted)]">Search a place, then review the facts before they become part of an outing.</p></div><span className="text-xs text-[var(--muted)]">Source-labelled · read-only</span></div>
-        <form onSubmit={(event) => { event.preventDefault(); void Promise.all([fetchEvidence(area), searchRestaurants(area)]); }} className="mt-6 flex flex-col gap-3 sm:flex-row"><label className="sr-only" htmlFor="evidence-area">Area</label><input id="evidence-area" type="text" value={area} onChange={(event) => setArea(event.target.value)} placeholder="Area, for example Indiranagar" className="field-control min-w-0 flex-1 px-4 py-3 text-sm" /><button type="submit" disabled={loading} className="btn-primary w-full shrink-0 px-4 py-3 sm:w-auto"><MagnifyingGlass size={17} weight="duotone" aria-hidden="true" />{loading ? "Checking…" : "Check evidence"}</button></form>
+        <form onSubmit={(event) => { event.preventDefault(); void Promise.all([fetchEvidence(area), searchRestaurants(area, searchQuery)]); }} className="mt-6 flex flex-col gap-3 sm:flex-row"><label className="sr-only" htmlFor="evidence-area">Area</label><input id="evidence-area" type="text" value={area} onChange={(event) => setArea(event.target.value)} placeholder="Area, for example Indiranagar" className="field-control min-w-0 flex-1 px-4 py-3 text-sm" /><label className="sr-only" htmlFor="evidence-query">Cuisine or venue</label><input id="evidence-query" type="text" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Cuisine or venue" className="field-control min-w-0 flex-1 px-4 py-3 text-sm" /><button type="submit" disabled={loading} className="btn-primary w-full shrink-0 px-4 py-3 sm:w-auto"><MagnifyingGlass size={17} weight="duotone" aria-hidden="true" />{loading ? "Checking…" : "Check evidence"}</button></form>
         {error && <p role="alert" className="mt-4 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2 text-xs text-[var(--danger)]">{error}</p>}
         <div className="mt-7 grid gap-4 sm:grid-cols-2">
           {loading && !data && [1, 2, 3, 4].map((item) => <div key={item} aria-hidden="true" className="surface-muted animate-pulse p-5"><div className="flex items-center gap-3"><span className="h-9 w-9 rounded-lg bg-[var(--line)]" /><span className="h-3 w-28 rounded-full bg-[var(--line)]" /></div><span className="mt-5 block h-4 w-2/3 rounded-full bg-[var(--line)]" /><span className="mt-3 block h-3 w-full rounded-full bg-[var(--line)]" /><span className="mt-3 block h-3 w-4/5 rounded-full bg-[var(--line)]" /></div>)}
