@@ -2,7 +2,8 @@
 
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, CalendarDots, Check, MapPinLine, UsersThree } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, CalendarDots, Check, UsersThree } from "@phosphor-icons/react";
+import { LocationAutocomplete } from "@/components/LocationAutocomplete";
 
 export interface OutingWizardValues {
   title: string;
@@ -78,7 +79,12 @@ export function OutingWizard({
             <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)] sm:col-span-2">
               Area
               <span className="text-xs font-normal text-[var(--muted)]">Where should the group meet?</span>
-              <span className="relative"><MapPinLine size={17} weight="duotone" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" /><input required value={areaLabel} onChange={(event) => onChange("areaLabel", event.target.value)} className="field-control py-3 pl-9 pr-4 text-sm" autoComplete="address-level2" /></span>
+              <LocationAutocomplete
+                required
+                value={areaLabel}
+                onChange={(nextValue) => onChange("areaLabel", nextValue)}
+                placeholder="Search locality or city (e.g. Gandhipuram, Indiranagar)"
+              />
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--ink)]">
               Date and time

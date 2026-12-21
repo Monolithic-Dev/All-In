@@ -1,6 +1,7 @@
 /** Zero-login outing creation with an explicit two-step consent flow. */
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -27,6 +28,8 @@ export default function NewOccasionPage() {
     approvedContext: false,
   });
   const [error, setError] = useState<string | null>(null);
+  const [activeSession, setActiveSession] = useState<{ occasionId: string; csrf: string } | null>(null);
+  const [clearingSession, setClearingSession] = useState(false);
   const [busy, setBusy] = useState(false);
 
   function updateValue<Key extends keyof OutingWizardValues>(key: Key, value: OutingWizardValues[Key]) {
@@ -57,7 +60,24 @@ export default function NewOccasionPage() {
         }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error?.message ?? "Could not create outing.");
+      if (!response.ok) {
+        const message = body.error?.message ?? "Could not create outing.";
+        if (response.status === 409 && /active session/i.test(message)) {
+          const sessionRes = await fetch("/api/v1/session", { cache: "no-store" }).catch(() => null);
+          const sessionData = sessionRes?.ok
+            ? ((await sessionRes.json()) as { active?: boolean; occasionId?: string; csrf?: string })
+            : null;
+          if (sessionData?.active && sessionData.occasionId && sessionData.csrf) {
+            setActiveSession({ occasionId: sessionData.occasionId, csrf: sessionData.csrf });
+          } else {
+            setActiveSession(null);
+          }
+        } else {
+          setActiveSession(null);
+        }
+        throw new Error(message);
+      }
+      setActiveSession(null);
       router.push(`/o/${body.data?.occasionId ?? body.occasionId}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not create outing.");
@@ -80,6 +100,38 @@ export default function NewOccasionPage() {
 
       <motion.div className="min-w-0" initial={{ y: 16 }} animate={{ y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}>
         <OutingWizard {...values} busy={busy} error={error} onChange={updateValue} onSubmit={submit} />
+        {activeSession && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color-mix(in_srgb,var(--primary)_40%,var(--line))] bg-[var(--apricot-soft)] px-4 py-3 text-sm">
+            <span className="text-[var(--ink)]">Resume or leave your existing outing to start a new one.</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={clearingSession}
+                onClick={async () => {
+                  setClearingSession(true);
+                  try {
+                    const res = await fetch("/api/v1/session", {
+                      method: "DELETE",
+                      headers: { "X-CSRF-Token": activeSession.csrf },
+                    });
+                    if (res.ok) {
+                      setActiveSession(null);
+                      setError(null);
+                    }
+                  } finally {
+                    setClearingSession(false);
+                  }
+                }}
+                className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
+              >
+                {clearingSession ? "Leaving…" : "Leave & start new"}
+              </button>
+              <Link href={`/o/${activeSession.occasionId}`} className="btn-primary px-3 py-1.5 text-xs">
+                Open active outing →
+              </Link>
+            </div>
+          </div>
+        )}
       </motion.div>
     </main>
   );

@@ -19,6 +19,9 @@ export function Navbar() {
   const [account, setAccount] = useState<{ displayName: string; email: string } | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const isOutingWorkspace = pathname?.startsWith("/o/") ?? false;
+  const isAuthPage = pathname === "/login" || pathname === "/signup";
+  const isLandingPage = pathname === "/";
+  const showAppNav = !isOutingWorkspace && !isAuthPage && !isLandingPage && Boolean(account);
 
   useEffect(() => {
     let active = true;
@@ -72,7 +75,7 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-0.5 sm:gap-2">
-          {!isOutingWorkspace && NAV_LINKS.map((item) => {
+          {showAppNav && NAV_LINKS.map((item) => {
             const Icon = item.icon;
             const active = pathname?.startsWith(item.href);
             return (
@@ -92,7 +95,7 @@ export function Navbar() {
 
           <ThemeToggle />
 
-          {account ? (
+          {!isAuthPage && (account ? (
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -113,7 +116,7 @@ export function Navbar() {
               <SignIn size={17} weight="duotone" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </Link>
-          )}
+          ))}
         </nav>
       </div>
     </header>

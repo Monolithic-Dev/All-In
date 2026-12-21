@@ -1,6 +1,7 @@
 import {
   FIXTURE_MCP_CAPABILITIES,
   fetchFixtureEvidenceBundle,
+  searchFixtureRestaurants,
 } from "@/adapters/mcp/fixtureAdapter";
 import { probeSwiggyMcp } from "@/adapters/mcp/swiggyClient";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
@@ -22,24 +23,26 @@ export async function GET(request: Request) {
   const slotEnd = new Date(Date.now() + 7200_000).toISOString();
   const facts = fetchFixtureEvidenceBundle(area, slotStart, slotEnd);
   const env = getEnv();
-  let user;
-  try {
-    user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser();
-  } catch (error) {
-    return errorResponse(error, requestId);
-  }
+  const user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser().catch(() => undefined);
   const accessToken = user ? (await getSwiggyAccessToken(user.id)) ?? undefined : undefined;
   const live = await probeSwiggyMcp(accessToken).catch((error: unknown) => ({
-      configured: Boolean(accessToken),
+    configured: Boolean(accessToken),
     error: error instanceof Error ? error.message : "Swiggy MCP unavailable",
   }));
+
+  const capabilities = {
+    ...FIXTURE_MCP_CAPABILITIES,
+    mode: env.APP_MODE,
+  };
 
   return jsonResponse(
     {
       status: live.configured && !("error" in live) ? "connected" : env.APP_MODE === "FIXTURE" ? "fixture" : "disconnected",
       live,
-      capabilities: FIXTURE_MCP_CAPABILITIES,
+      capabilities,
+      requiresAuth: env.APP_MODE !== "FIXTURE" && !user,
       sampleFacts: facts,
+      sampleRestaurants: searchFixtureRestaurants(area),
     },
     200,
     requestId,

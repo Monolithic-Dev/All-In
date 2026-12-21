@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDots, ShieldCheck, Ticket } from "@/components/ProductIcon";
 import { PlanningSteps } from "@/components/dashboard/PlanningSteps";
+import { ActiveOutingBanner } from "@/components/dashboard/ActiveOutingBanner";
 
 export default function DashboardPage() {
   return (
@@ -21,6 +22,8 @@ export default function DashboardPage() {
           <p className="mt-1 text-xs text-[var(--muted)]">Private inputs · read-only evidence</p>
         </div>
       </header>
+
+      <ActiveOutingBanner />
 
       <div className="mt-6 grid border-y border-[var(--line)] sm:grid-cols-3" aria-label="Planning principles">
         <div className="border-b border-[var(--line)] py-4 sm:border-b-0 sm:pr-5"><p className="text-xs font-bold text-[var(--teal)]">01</p><p className="mt-1 text-sm font-semibold text-[var(--ink)]">Set the brief</p><p className="mt-1 text-xs text-[var(--muted)]">Place, timing, and group size.</p></div>
