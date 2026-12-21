@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getFixtureRestaurantDetails } from "@/adapters/mcp/fixtureAdapter";
 import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
+import { normalizeSwiggyRestaurant } from "@/adapters/mcp/swiggyNormalize";
 import { getSwiggyAccessToken } from "@/server/auth/swiggy";
 import { getEnv } from "@/server/env";
 import { assertSameOrigin, requireActor } from "@/server/http/auth";
@@ -30,7 +31,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           accessToken,
         );
         if (result) {
-          return jsonResponse({ source: "SWIGGY_MCP", capacityConfirmed: false, restaurant: result }, 200, requestId);
+          const root = result as Record<string, unknown>;
+          const candidate =
+            (root.structuredContent as Record<string, unknown> | undefined)?.data ??
+            root.structuredContent ??
+            result;
+          const normalized = normalizeSwiggyRestaurant(candidate) ?? candidate;
+          return jsonResponse({ source: "SWIGGY_MCP", capacityConfirmed: false, restaurant: normalized }, 200, requestId);
         }
       }
     }

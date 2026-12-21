@@ -1,4 +1,5 @@
 import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
+import { extractSwiggyRestaurants } from "@/adapters/mcp/swiggyNormalize";
 import { resolveAreaCoordinates } from "@/server/geo/resolveCoordinates";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
 import { getSwiggyAccessToken } from "@/server/auth/swiggy";
@@ -43,12 +44,14 @@ export async function GET(request: Request) {
         requestId,
       );
     }
+    const normalizedRestaurants = extractSwiggyRestaurants(result);
     return jsonResponse(
       {
         source: "SWIGGY_MCP",
         areaResolved: resolved.label,
         areaProvider: resolved.provider,
         areaFallback: resolved.provider === "fallback",
+        restaurants: normalizedRestaurants,
         result,
       },
       200,

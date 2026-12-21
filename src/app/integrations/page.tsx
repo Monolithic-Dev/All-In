@@ -38,12 +38,18 @@ interface SampleRestaurant {
 interface Restaurant {
   id: string;
   name: string;
+  cuisine?: string[];
   locality?: string;
   area?: string;
-  rating?: { value: string; count: number };
+  rating?: number | { value: string; count: number };
   costForTwo?: string;
+  costForTwoLabel?: string;
+  costForTwoPaise?: number;
   imageUrl?: string;
   distance?: string;
+  distanceKm?: number;
+  vegOnly?: boolean;
+  offerLabel?: string;
 }
 
 const FACT_LABELS: Record<string, { label: string; icon: typeof Database }> = {
@@ -154,6 +160,10 @@ export default function IntegrationsPage() {
         }
         return;
       }
+      if (Array.isArray(body.restaurants) && body.restaurants.length > 0) {
+        setRestaurants(body.restaurants);
+        return;
+      }
       const payload = body.result?.structuredContent ?? body.result;
       const result = payload?.data ?? payload;
       setRestaurants(Array.isArray(result?.restaurants) ? result.restaurants : []);
@@ -236,29 +246,53 @@ export default function IntegrationsPage() {
 
               {showingLive ? (
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {restaurants.map((restaurant) => (
-                    <article key={restaurant.id} className="group overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition-all hover:-translate-y-0.5 hover:border-[var(--teal)]">
-                      <div className="relative h-40 w-full overflow-hidden bg-[var(--surface-soft)]">
-                        {restaurant.imageUrl && (
-                          <Image src={restaurant.imageUrl} alt={restaurant.name} fill unoptimized className="object-cover transition-transform duration-300 group-hover:scale-105" />
-                        )}
-                        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/65 to-transparent" />
-                        {restaurant.rating?.value && (
-                          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--success)] px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-                            <Star size={12} weight="fill" aria-hidden="true" />{restaurant.rating.value}
-                          </span>
-                        )}
-                      </div>
-                      <div className="p-4">
-                        <h4 className="line-clamp-1 text-base font-semibold text-[var(--ink)]">{restaurant.name}</h4>
-                        <p className="mt-1 line-clamp-1 text-xs text-[var(--muted)]">{restaurant.locality ?? restaurant.area ?? area}</p>
-                        <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
-                          <span>{restaurant.distance ?? "Nearby"}</span>
-                          <span className="font-semibold text-[var(--ink)]">{restaurant.costForTwo ?? "Price varies"}</span>
+                  {restaurants.map((restaurant) => {
+                    const ratingVal =
+                      typeof restaurant.rating === "number"
+                        ? restaurant.rating.toFixed(1)
+                        : restaurant.rating?.value;
+                    const costLabel =
+                      restaurant.costForTwoLabel ??
+                      restaurant.costForTwo ??
+                      (restaurant.costForTwoPaise ? `₹${Math.round(restaurant.costForTwoPaise / 100)} for two` : "Price varies");
+                    const distLabel =
+                      typeof restaurant.distanceKm === "number"
+                        ? `${restaurant.distanceKm} km`
+                        : restaurant.distance ?? "Nearby";
+                    return (
+                      <article key={restaurant.id} className="group overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] transition-all hover:-translate-y-0.5 hover:border-[var(--teal)]">
+                        <div className="relative h-40 w-full overflow-hidden bg-[var(--surface-soft)]">
+                          {restaurant.imageUrl && (
+                            <Image src={restaurant.imageUrl} alt={restaurant.name} fill unoptimized className="object-cover transition-transform duration-300 group-hover:scale-105" />
+                          )}
+                          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent" />
+                          {restaurant.offerLabel && (
+                            <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[var(--coral)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                              {restaurant.offerLabel}
+                            </span>
+                          )}
+                          {ratingVal && (
+                            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--success)] px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+                              <Star size={12} weight="fill" aria-hidden="true" />{ratingVal}
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    </article>
-                  ))}
+                        <div className="p-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="line-clamp-1 text-base font-semibold text-[var(--ink)]">{restaurant.name}</h4>
+                            {restaurant.vegOnly && <span className="shrink-0 text-[10px] font-bold text-[var(--success)]">● VEG</span>}
+                          </div>
+                          <p className="mt-1 line-clamp-1 text-xs text-[var(--muted)]">
+                            {restaurant.cuisine?.length ? restaurant.cuisine.join(", ") : restaurant.locality ?? restaurant.area ?? area}
+                          </p>
+                          <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
+                            <span>{restaurant.locality ? `${restaurant.locality} · ${distLabel}` : distLabel}</span>
+                            <span className="font-semibold text-[var(--ink)]">{costLabel}</span>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

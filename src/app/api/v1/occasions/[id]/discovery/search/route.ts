@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { searchFixtureRestaurants } from "@/adapters/mcp/fixtureAdapter";
 import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
+import { extractSwiggyRestaurants } from "@/adapters/mcp/swiggyNormalize";
 import { getSwiggyAccessToken } from "@/server/auth/swiggy";
 import { getEnv } from "@/server/env";
 import { resolveAreaCoordinates } from "@/server/geo/resolveCoordinates";
@@ -41,7 +42,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           accessToken,
         );
         if (result) {
-          return jsonResponse({ source: "SWIGGY_MCP", capacityConfirmed: false, restaurants: result }, 200, requestId);
+          const restaurants = extractSwiggyRestaurants(result);
+          return jsonResponse({ source: "SWIGGY_MCP", capacityConfirmed: false, restaurants }, 200, requestId);
         }
       }
     }
