@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getSupabaseConfig, getSupabaseUser, SUPABASE_ACCESS_COOKIE, SUPABASE_PKCE_COOKIE, SUPABASE_REFRESH_COOKIE } from "@/server/auth/supabase";
-import { syncSupabaseUserAccount } from "@/server/http/userAuth";
+import { syncSupabaseUserAccount, USER_COOKIE_NAME } from "@/server/http/userAuth";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
@@ -39,6 +39,7 @@ export async function GET(request: Request) {
     await syncSupabaseUserAccount(supabaseUser);
     const response = NextResponse.redirect(new URL("/dashboard", request.url));
     response.cookies.delete(SUPABASE_PKCE_COOKIE);
+    response.cookies.delete(USER_COOKIE_NAME);
     response.cookies.set(SUPABASE_ACCESS_COOKIE, tokens.access_token, {
       httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: tokens.expires_in ?? 3600,
     });

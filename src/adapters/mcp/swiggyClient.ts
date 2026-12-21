@@ -21,10 +21,22 @@ export function assertReadToolAllowed(name: string): void {
 }
 
 function getConfig(accessToken?: string) {
+  // Fixture mode is intentionally hermetic. A server-wide token must never
+  // turn an anonymous browser request into a live provider call.
+  if (!accessToken || process.env.APP_MODE === "FIXTURE" || process.env.ALLOW_PROVIDER_READ !== "true") {
+    return null;
+  }
   const url = process.env.SWIGGY_MCP_URL ?? "https://mcp.swiggy.com/dineout";
-  const token = accessToken ?? process.env.SWIGGY_MCP_ACCESS_TOKEN;
-  if (!url || !token) return null;
-  return { url, token };
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new McpProtocolError("MCP endpoint is not a valid URL.", "MCP_ENDPOINT_INVALID");
+  }
+  if (parsed.protocol !== "https:" || !(parsed.hostname === "mcp.swiggy.com" || parsed.hostname.endsWith(".swiggy.com"))) {
+    throw new McpProtocolError("MCP endpoint is not an approved Swiggy host.", "MCP_ENDPOINT_INVALID");
+  }
+  return { url: parsed.toString(), token: accessToken };
 }
 
 function sleep(ms: number) {

@@ -54,23 +54,38 @@ export function assertSameOrigin(request: Request): void {
     throw new AppError(403, "ACCESS_DENIED", "Origin header is required.");
   }
 
-  let originHost: string;
+  let receivedOrigin: string;
   try {
-    originHost = new URL(origin).host;
+    receivedOrigin = new URL(origin).origin;
   } catch {
     throw new AppError(403, "ACCESS_DENIED", "Invalid origin header.");
   }
 
-  const requestHost = request.headers.get("host");
-  if (requestHost) {
-    if (originHost !== requestHost) {
-      throw new AppError(403, "ACCESS_DENIED", "Origin mismatch.");
-    }
-    return;
+  let requestOrigin: string | undefined;
+  try {
+    requestOrigin = new URL(request.url).origin;
+  } catch {
+    requestOrigin = undefined;
   }
 
-  const configuredHost = new URL(getEnv().APP_ORIGIN).host;
-  if (originHost !== configuredHost) {
+  const requestHost = request.headers.get("host");
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  let hostOrigin: string | undefined;
+  if (requestHost) {
+    const protocol = forwardedProto === "http" || forwardedProto === "https"
+      ? `${forwardedProto}:`
+      : requestOrigin
+        ? new URL(requestOrigin).protocol
+        : undefined;
+    if (protocol) hostOrigin = `${protocol}//${requestHost}`;
+  }
+
+  const configuredOrigin = new URL(getEnv().APP_ORIGIN).origin;
+  if (
+    receivedOrigin !== configuredOrigin &&
+    receivedOrigin !== requestOrigin &&
+    receivedOrigin !== hostOrigin
+  ) {
     throw new AppError(403, "ACCESS_DENIED", "Origin mismatch.");
   }
 }

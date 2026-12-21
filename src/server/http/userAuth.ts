@@ -5,6 +5,7 @@ import { getDb } from "../db";
 import { userAccount } from "../db/schema";
 import { getEnv } from "../env";
 import { AppError } from "./response";
+import { deriveCsrfToken } from "../security/crypto";
 import {
   getSupabaseUser,
   SUPABASE_ACCESS_COOKIE,
@@ -145,4 +146,18 @@ export async function requireUser() {
     throw new AppError(401, "UNAUTHORIZED", "Account not found.");
   }
   return user;
+}
+
+/**
+ * Returns a client-readable, user-session-bound CSRF token without exposing
+ * the httpOnly account or Supabase access cookie. The profile page obtains it
+ * from its authenticated GET and echoes it on PATCH.
+ */
+export async function getUserCsrfToken(): Promise<string> {
+  const cookieStore = await cookies();
+  const raw =
+    cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value ??
+    cookieStore.get(USER_COOKIE_NAME)?.value;
+  if (!raw) throw new AppError(401, "UNAUTHORIZED", "Please sign in to continue.");
+  return deriveCsrfToken(raw);
 }

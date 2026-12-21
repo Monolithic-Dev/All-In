@@ -59,6 +59,12 @@ describe("HTTP Origin, CSRF, body caps, 429 Retry-After, and active-session boot
       headers: { host: "localhost:3000", origin: "http://localhost:3000" },
     });
     expect(() => assertSameOrigin(validReq)).not.toThrow();
+
+    const proxiedHostReq = new Request("http://localhost:3000/api/v1/occasions", {
+      method: "POST",
+      headers: { host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000" },
+    });
+    expect(() => assertSameOrigin(proxiedHostReq)).not.toThrow();
   });
 
   it("rejects missing or invalid X-CSRF-Token with 403", () => {

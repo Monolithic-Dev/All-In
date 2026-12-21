@@ -2,13 +2,13 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/server/db";
 import { userAccount } from "@/server/db/schema";
-import { assertSameOrigin } from "@/server/http/auth";
+import { assertCsrf, assertSameOrigin } from "@/server/http/auth";
 import {
   errorResponse,
   getRequestId,
   jsonResponse,
 } from "@/server/http/response";
-import { requireUser } from "@/server/http/userAuth";
+import { getUserCsrfToken, requireUser } from "@/server/http/userAuth";
 import { parseJsonBody } from "@/server/http/validation";
 
 const updateProfileSchema = z.object({
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const requestId = getRequestId(request);
   try {
     const user = await requireUser();
-    return jsonResponse(user, 200, requestId);
+    return jsonResponse({ ...user, csrfToken: await getUserCsrfToken() }, 200, requestId);
   } catch (err) {
     return errorResponse(err, requestId);
   }
@@ -32,6 +32,7 @@ export async function PATCH(request: Request) {
   const requestId = getRequestId(request);
   try {
     assertSameOrigin(request);
+    assertCsrf(request, await getUserCsrfToken());
     const user = await requireUser();
     const body = await parseJsonBody(request, updateProfileSchema);
     const db = getDb();

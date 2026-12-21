@@ -84,6 +84,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 aria-label={item.label}
+                aria-current={active ? "page" : undefined}
                 href={item.href}
                 data-active={active}
                 className="nav-link flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm"

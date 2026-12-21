@@ -18,6 +18,13 @@ export async function parseJsonBody<T extends z.ZodTypeAny>(
   schema: T,
   maxBytes: number = DEFAULT_MAX_BODY_BYTES,
 ): Promise<z.infer<T>> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength) {
+    const declaredBytes = Number(contentLength);
+    if (Number.isFinite(declaredBytes) && declaredBytes > maxBytes) {
+      throw new AppError(413, "TOO_LARGE", "Request body exceeds size limit.");
+    }
+  }
   const rawText = await request.text();
   if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
     throw new AppError(413, "TOO_LARGE", "Request body exceeds size limit.");

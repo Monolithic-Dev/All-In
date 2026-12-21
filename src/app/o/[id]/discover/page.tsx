@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Clock3, MapPin, Search, Star } from "@/components/ProductIcon";
 
 interface Restaurant {
@@ -22,6 +22,22 @@ export default function DiscoverPage() {
   const [slotMessage, setSlotMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [csrf, setCsrf] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/v1/occasions/${id}/me`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = await response.json();
+        const data = payload.data ?? payload;
+        if (active) setCsrf(data.csrf ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   async function search(event: React.FormEvent) {
     event.preventDefault();
@@ -30,7 +46,7 @@ export default function DiscoverPage() {
     try {
       const response = await fetch(`/api/v1/occasions/${id}/discovery/search`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(csrf ? { "X-CSRF-Token": csrf } : {}) },
         body: JSON.stringify({ query }),
       });
       const body = await response.json();
@@ -53,7 +69,7 @@ export default function DiscoverPage() {
     const endIso = new Date(Date.now() + 7200_000).toISOString();
     const response = await fetch(`/api/v1/occasions/${id}/discovery/slots`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(csrf ? { "X-CSRF-Token": csrf } : {}) },
       body: JSON.stringify({ restaurantId: restaurant.id, startIso, endIso }),
     });
     const body = await response.json();
@@ -83,7 +99,7 @@ export default function DiscoverPage() {
       <form onSubmit={search} className="surface mt-8 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <label className="sr-only" htmlFor="venue-search">Search cuisine or venue</label>
         <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" /><input id="venue-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search cuisine or venue" className="field-control py-3 pl-9 pr-4 text-sm" /></div>
-        <button type="submit" disabled={busy} className="btn-primary px-5 py-3 disabled:opacity-50">{busy ? "Searching…" : "Search"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="submit" disabled={busy || !csrf} className="btn-primary px-5 py-3 disabled:opacity-50">{busy ? "Searching…" : "Search"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
       </form>
 
       {restaurants.length > 0 ? (

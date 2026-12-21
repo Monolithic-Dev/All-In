@@ -11,6 +11,7 @@ import {
   jsonResponse,
 } from "@/server/http/response";
 import { signUserCookie, USER_COOKIE_NAME } from "@/server/http/userAuth";
+import { SUPABASE_ACCESS_COOKIE, SUPABASE_REFRESH_COOKIE } from "@/server/auth/supabase";
 import { parseJsonBody } from "@/server/http/validation";
 import { hashPassword } from "@/server/security/password";
 
@@ -57,6 +58,8 @@ export async function POST(request: Request) {
       path: "/",
       secure: process.env.NODE_ENV === "production",
     });
+    res.cookies.delete(SUPABASE_ACCESS_COOKIE);
+    res.cookies.delete(SUPABASE_REFRESH_COOKIE);
     return res;
   } catch (err) {
     return errorResponse(err, requestId);

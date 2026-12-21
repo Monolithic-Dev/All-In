@@ -12,6 +12,12 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
+export function requestRateLimitKey(request: Request, scope: string): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const address = forwarded || request.headers.get("cf-connecting-ip")?.trim() || "unknown";
+  return `${scope}:${address}`;
+}
+
 /**
  * Enforces a per-key request quota over a fixed window in milliseconds.
  * Throws HTTP 429 RATE_LIMITED with an integer retryAfterSeconds value when exceeded.
