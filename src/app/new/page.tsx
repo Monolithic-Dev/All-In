@@ -1,6 +1,7 @@
 /** Zero-login outing creation with an explicit two-step consent flow. */
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -27,6 +28,7 @@ export default function NewOccasionPage() {
     approvedContext: false,
   });
   const [error, setError] = useState<string | null>(null);
+  const [activeOutingHref, setActiveOutingHref] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function updateValue<Key extends keyof OutingWizardValues>(key: Key, value: OutingWizardValues[Key]) {
@@ -57,7 +59,16 @@ export default function NewOccasionPage() {
         }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error?.message ?? "Could not create outing.");
+      if (!response.ok) {
+        const message = body.error?.message ?? "Could not create outing.";
+        if (response.status === 409 && /active session/i.test(message)) {
+          setActiveOutingHref(body.error?.details?.occasionId ? `/o/${body.error.details.occasionId}` : "/dashboard");
+        } else {
+          setActiveOutingHref(null);
+        }
+        throw new Error(message);
+      }
+      setActiveOutingHref(null);
       router.push(`/o/${body.data?.occasionId ?? body.occasionId}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not create outing.");
@@ -80,6 +91,14 @@ export default function NewOccasionPage() {
 
       <motion.div className="min-w-0" initial={{ y: 16 }} animate={{ y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}>
         <OutingWizard {...values} busy={busy} error={error} onChange={updateValue} onSubmit={submit} />
+        {activeOutingHref && (
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm">
+            <span className="text-[var(--muted)]">Resume or close your existing outing first.</span>
+            <Link href={activeOutingHref} className="shrink-0 font-semibold text-[var(--teal)] hover:underline">
+              Open active outing →
+            </Link>
+          </div>
+        )}
       </motion.div>
     </main>
   );
