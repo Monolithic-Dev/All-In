@@ -8,6 +8,7 @@
 import { use, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { EvidenceBadge } from "@/components/EvidenceBadge";
+import { ModeBanner } from "@/components/ModeBanner";
 import { ApiClientError, apiRequest } from "@/lib/apiClient";
 
 interface MeState {
@@ -117,8 +118,12 @@ export default function PrivateConstraintsPage({
             Stored encrypted per member. Never shown to the host or other participants.
           </p>
         </div>
-        <EvidenceBadge variant="FIXTURE" label="Private" />
+        <EvidenceBadge variant="FIXTURE" label="Synthetic evidence" />
       </header>
+
+      <div className="mt-4">
+        <ModeBanner compact />
+      </div>
 
       {error && (
         <div

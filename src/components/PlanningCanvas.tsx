@@ -23,8 +23,10 @@ export function PlanningCanvas() {
 
       <motion.div
         className="planning-canvas__card planning-canvas__card--brief"
-        animate={{ y: [0, -6, 0], rotate: [-4, -3, -4] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
       >
         <div className="flex items-center justify-between gap-3">
           <span className="canvas-label">PRIVATE BRIEF</span>
@@ -62,8 +64,10 @@ export function PlanningCanvas() {
 
       <motion.div
         className="planning-canvas__card planning-canvas__card--decision"
-        animate={{ y: [0, 5, 0], rotate: [3, 4, 3] }}
-        transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
       >
         <span className="canvas-label">NEXT</span>
         <p className="mt-2 text-sm font-semibold text-[var(--ink)]">Decide together.</p>

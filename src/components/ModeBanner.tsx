@@ -7,14 +7,15 @@ import { Database, ShieldCheck } from "@/components/ProductIcon";
 export interface ModeBannerProps {
   mode?: "FIXTURE" | "LIVE_READ_ONLY";
   rev?: number | null;
+  compact?: boolean;
 }
 
-export function ModeBanner({ mode = "FIXTURE", rev = null }: ModeBannerProps) {
+export function ModeBanner({ mode = "FIXTURE", rev = null, compact = false }: ModeBannerProps) {
   const isFixture = mode === "FIXTURE";
   return (
     <div
       role="status"
-      className="provenance-banner flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-[var(--muted)]"
+      className={`provenance-banner flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted)] ${compact ? "px-3 py-2" : "px-4 py-3"}`}
     >
       <span className="flex min-w-0 items-center gap-2">
         {isFixture ? (
