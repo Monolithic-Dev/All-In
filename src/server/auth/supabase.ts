@@ -19,10 +19,6 @@ export function createPkceChallenge(verifier: string) {
   return createHash("sha256").update(verifier).digest("base64url");
 }
 
-export function createOAuthState() {
-  return randomBytes(24).toString("base64url");
-}
-
 export type SupabaseUser = {
   id: string;
   email?: string;

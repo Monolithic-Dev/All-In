@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createOAuthState, createPkceChallenge, createPkceVerifier, getSupabaseConfig, SUPABASE_PKCE_COOKIE } from "@/server/auth/supabase";
+import { createPkceChallenge, createPkceVerifier, getSupabaseConfig, SUPABASE_PKCE_COOKIE } from "@/server/auth/supabase";
 import { errorResponse, getRequestId } from "@/server/http/response";
 import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 
@@ -13,17 +13,17 @@ export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   const redirectTo = `${origin}/api/v1/auth/google/callback`;
   const verifier = createPkceVerifier();
-  const state = createOAuthState();
   const authorize = new URL(`${url}/auth/v1/authorize`);
   authorize.searchParams.set("provider", "google");
   authorize.searchParams.set("redirect_to", redirectTo);
   authorize.searchParams.set("code_challenge", createPkceChallenge(verifier));
   authorize.searchParams.set("code_challenge_method", "s256");
-  authorize.searchParams.set("state", state);
+  // Supabase Auth owns the provider OAuth state for this PKCE flow. Adding a
+  // second state value here makes the provider callback omit the app state.
   authorize.searchParams.set("apikey", key);
 
   const response = NextResponse.redirect(authorize);
-  response.cookies.set(SUPABASE_PKCE_COOKIE, JSON.stringify({ verifier, state }), {
+  response.cookies.set(SUPABASE_PKCE_COOKIE, verifier, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
