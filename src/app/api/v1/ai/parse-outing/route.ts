@@ -6,6 +6,7 @@ import {
   jsonResponse,
 } from "@/server/http/response";
 import { parseJsonBody } from "@/server/http/validation";
+import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 
 const parseSchema = z.object({
   prompt: z.string().trim().min(3).max(400),
@@ -110,6 +111,7 @@ export async function POST(request: Request) {
   const requestId = getRequestId(request);
   try {
     assertSameOrigin(request);
+    enforceRateLimit(requestRateLimitKey(request, "ai-parse"), 20, 60_000);
     const body = await parseJsonBody(request, parseSchema);
     const fallback = deterministicParse(body.prompt);
     const parsed = (await providerParse(body.prompt, fallback)) ?? fallback;

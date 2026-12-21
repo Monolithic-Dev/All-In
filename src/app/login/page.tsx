@@ -3,19 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, LogIn } from "@/components/ProductIcon";
+import { ArrowRight, Eye, EyeOff, GoogleLogo, LockKeyhole, LogIn } from "@/components/ProductIcon";
 import { motion } from "framer-motion";
-
-function GoogleMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
-      <path fill="#4285F4" d="M21.35 12.23c0-.74-.07-1.45-.21-2.13H12v4.03h5.24a4.48 4.48 0 0 1-1.95 2.94v2.45h3.16c1.85-1.7 2.9-4.2 2.9-7.29Z" />
-      <path fill="#34A853" d="M12 21.75c2.65 0 4.87-.88 6.49-2.38l-3.16-2.45c-.88.59-2 .94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.22v2.53A9.8 9.8 0 0 0 12 21.75Z" />
-      <path fill="#FBBC05" d="M6.49 13.81A5.9 5.9 0 0 1 6.18 12c0-.63.11-1.24.31-1.81V7.66H3.22A9.74 9.74 0 0 0 2.25 12c0 1.57.38 3.05.97 4.34l3.27-2.53Z" />
-      <path fill="#EA4335" d="M12 6.14c1.44 0 2.73.5 3.75 1.49l2.81-2.81C16.87 3.25 14.65 2.25 12 2.25a9.8 9.8 0 0 0-8.78 5.41l3.27 2.53C7.27 7.87 9.44 6.14 12 6.14Z" />
-    </svg>
-  );
-}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -50,7 +39,7 @@ export default function LoginPage() {
           <button type="submit" disabled={loading} className="btn-primary mt-2 w-full px-4 py-3">{loading ? "Signing in…" : "Sign in"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
         </form>
         <div className="my-6 flex items-center gap-3 text-[11px] text-[var(--muted)]"><span className="h-px flex-1 bg-[var(--line)]" /><span>or continue with</span><span className="h-px flex-1 bg-[var(--line)]" /></div>
-        <a href="/api/v1/auth/google" aria-label="Continue with Google" className="btn-secondary w-full px-4 py-3 text-sm"><GoogleMark />Continue with Google</a>
+        <a href="/api/v1/auth/google" aria-label="Continue with Google" className="btn-secondary w-full px-4 py-3 text-sm"><GoogleLogo className="h-5 w-5 text-[#4285f4]" weight="fill" aria-hidden="true" />Continue with Google</a>
         <p className="mt-6 text-center text-xs text-[var(--muted)]">New to AllIn? <Link href="/signup" className="font-semibold text-[var(--teal)] hover:underline">Create an account</Link></p>
         <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-[var(--muted)]"><LockKeyhole className="h-3.5 w-3.5 text-[var(--teal)]" aria-hidden="true" />Your profile stays private.</p>
       </motion.div>

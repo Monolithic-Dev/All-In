@@ -2,6 +2,7 @@ import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
 import { errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
 import { cookies } from "next/headers";
 import { SWIGGY_ACCESS_COOKIE } from "@/server/auth/swiggy";
+import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 
 const AREAS: Record<string, { latitude: number; longitude: number }> = {
   indiranagar: { latitude: 12.9784, longitude: 77.6408 },
@@ -13,6 +14,7 @@ const AREAS: Record<string, { latitude: number; longitude: number }> = {
 export async function GET(request: Request) {
   const requestId = getRequestId(request);
   try {
+    enforceRateLimit(requestRateLimitKey(request, "mcp-search"), 30, 60_000);
     const url = new URL(request.url);
     const query = url.searchParams.get("query")?.trim() || "restaurant";
     const area = url.searchParams.get("area")?.trim() || "Indiranagar";

@@ -12,6 +12,7 @@ import { motion } from "framer-motion";
 import { Check, Copy } from "@/components/ProductIcon";
 import { ModeBanner } from "@/components/ModeBanner";
 import { OccasionNav } from "@/components/occasion/OccasionNav";
+import { pollOccasionState } from "@/lib/apiClient";
 import {
   OccasionStateBadge,
   OccasionStateCopy,
@@ -151,6 +152,21 @@ export default function OccasionPage() {
 
   useEffect(() => {
     void refresh();
+    const controller = new AbortController();
+    const stopPolling = pollOccasionState(() => {
+      if (document.visibilityState === "visible") return refresh();
+    }, { signal: controller.signal });
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
+    return () => {
+      controller.abort();
+      stopPolling();
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
+    };
   }, [refresh]);
 
   async function handleIssueInvite() {

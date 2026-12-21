@@ -27,10 +27,11 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={dark === null ? "Loading theme preference" : dark ? "Switch to light mode" : "Switch to dark mode"}
+      disabled={dark === null}
       className="btn-ghost h-9 w-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]"
     >
-      {dark ? <Sun size={18} weight="duotone" aria-hidden="true" /> : <Moon size={18} weight="duotone" aria-hidden="true" />}
+      {dark === null ? <span className="h-4 w-4 rounded-full bg-[var(--line)]" aria-hidden="true" /> : dark ? <Sun size={18} weight="duotone" aria-hidden="true" /> : <Moon size={18} weight="duotone" aria-hidden="true" />}
     </button>
   );
 }

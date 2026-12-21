@@ -24,6 +24,7 @@ interface ProfileData {
   defaultArea: string;
   defaultBudgetPaise: number;
   dietaryPreferences: string[];
+  csrfToken?: string;
 }
 
 function ProfileBenefits() {
@@ -65,6 +66,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [csrfToken, setCsrfToken] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -76,6 +78,7 @@ export default function ProfilePage() {
         }
         const data = (await response.json()) as ProfileData;
         setProfile(data);
+        setCsrfToken(data.csrfToken ?? null);
         setDisplayName(data.displayName);
         setDefaultArea(data.defaultArea);
         setBudgetRupees(Math.round(data.defaultBudgetPaise / 100));
@@ -101,7 +104,10 @@ export default function ProfilePage() {
         .filter(Boolean);
       const response = await fetch("/api/v1/profile", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+        },
         body: JSON.stringify({
           displayName,
           defaultArea,
