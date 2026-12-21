@@ -11,22 +11,16 @@ import {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const returnedState = requestUrl.searchParams.get("state");
   const rawCookie = (await cookies()).get(SUPABASE_PKCE_COOKIE)?.value;
   if (!code || !rawCookie) return NextResponse.redirect(new URL("/login?error=oauth", request.url));
 
-  let verifier: string | undefined;
-  let expectedState: string | undefined;
+  let verifier = rawCookie;
   try {
-    const parsed = JSON.parse(rawCookie) as { verifier?: string; state?: string };
-    verifier = parsed.verifier;
-    expectedState = parsed.state;
+    const parsed = JSON.parse(rawCookie) as { verifier?: string };
+    if (parsed.verifier) verifier = parsed.verifier;
   } catch {
-    // A pre-state cookie is not trusted for a production callback.
-    return NextResponse.redirect(new URL("/login?error=oauth_state", request.url));
-  }
-  if (!verifier || !expectedState || !returnedState || returnedState !== expectedState) {
-    return NextResponse.redirect(new URL("/login?error=oauth_state", request.url));
+    // Current flows store the verifier directly. The JSON fallback keeps an
+    // already-started flow from breaking during the cookie format migration.
   }
 
   const { url, key } = getSupabaseConfig();
