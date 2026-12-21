@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { exchangeSwiggyCode, SWIGGY_ACCESS_COOKIE, SWIGGY_OAUTH_COOKIE, SWIGGY_REFRESH_COOKIE } from "@/server/auth/swiggy";
+import { errorResponse, getRequestId } from "@/server/http/response";
+import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 
 export async function GET(request: Request) {
+  try {
+    enforceRateLimit(requestRateLimitKey(request, "auth-swiggy-callback"), 10, 15 * 60_000);
+  } catch (error) {
+    return errorResponse(error, getRequestId(request));
+  }
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");

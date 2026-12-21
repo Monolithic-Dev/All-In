@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { closeOccasion } from "@/domains/occasions/service";
-import { assertSameOrigin, requireActor, requireHost } from "@/server/http/auth";
+import { assertSameOrigin, requireActor, requireHost, SESSION_COOKIE_NAME } from "@/server/http/auth";
 import {
   AppError,
   errorResponse,
@@ -41,7 +41,9 @@ export async function POST(
     requireHost(actor);
     const body = await parseJsonBody(request, schema);
     await closeOccasion(parsedId.data, actor.memberId, body.expectedRev);
-    return noContentResponse(requestId);
+    const response = noContentResponse(requestId);
+    response.cookies.delete(SESSION_COOKIE_NAME);
+    return response;
   } catch (error) {
     return errorResponse(error, requestId);
   }

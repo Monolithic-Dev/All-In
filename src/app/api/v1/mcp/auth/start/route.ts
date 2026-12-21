@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { createSwiggyPkce, registerSwiggyClient, SWIGGY_OAUTH_COOKIE } from "@/server/auth/swiggy";
+import { errorResponse, getRequestId } from "@/server/http/response";
+import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 
 export async function GET(request: Request) {
+  try {
+    enforceRateLimit(requestRateLimitKey(request, "auth-swiggy"), 10, 15 * 60_000);
+  } catch (error) {
+    return errorResponse(error, getRequestId(request));
+  }
   const origin = new URL(request.url).origin;
   const redirectUri = `${origin}/api/v1/mcp/auth/callback`;
   const pkce = createSwiggyPkce();

@@ -115,6 +115,11 @@ export async function closeOccasion(
       .set({ state: "CLOSED", rev: nextRev, updatedAt: now })
       .where(eq(occasion.id, occasionId));
 
+    await tx
+      .update(session)
+      .set({ revokedAt: now })
+      .where(and(eq(session.occasionId, occasionId), isNull(session.revokedAt)));
+
     return { closed: true, state: "CLOSED" as const, rev: nextRev };
   });
 }

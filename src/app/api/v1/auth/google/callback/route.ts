@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getSupabaseConfig, getSupabaseUser, SUPABASE_ACCESS_COOKIE, SUPABASE_PKCE_COOKIE, SUPABASE_REFRESH_COOKIE } from "@/server/auth/supabase";
-import { syncSupabaseUserAccount, USER_COOKIE_NAME } from "@/server/http/userAuth";
+import {
+  createUserSession,
+  syncSupabaseUserAccount,
+  USER_COOKIE_NAME,
+  USER_SESSION_TTL_SECONDS,
+} from "@/server/http/userAuth";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
@@ -36,10 +41,17 @@ export async function GET(request: Request) {
     const tokens = (await tokenResponse.json()) as { access_token: string; refresh_token?: string; expires_in?: number };
     const supabaseUser = await getSupabaseUser(tokens.access_token);
     if (!supabaseUser) return NextResponse.redirect(new URL("/login?error=oauth_user", request.url));
-    await syncSupabaseUserAccount(supabaseUser);
+    const account = await syncSupabaseUserAccount(supabaseUser);
+    const userSession = await createUserSession(account.id);
     const response = NextResponse.redirect(new URL("/dashboard", request.url));
     response.cookies.delete(SUPABASE_PKCE_COOKIE);
-    response.cookies.delete(USER_COOKIE_NAME);
+    response.cookies.set(USER_COOKIE_NAME, userSession.token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: USER_SESSION_TTL_SECONDS,
+    });
     response.cookies.set(SUPABASE_ACCESS_COOKIE, tokens.access_token, {
       httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: tokens.expires_in ?? 3600,
     });

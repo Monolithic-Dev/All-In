@@ -9,10 +9,15 @@ import {
   getRequestId,
   jsonResponse,
 } from "@/server/http/response";
-import { signUserCookie, USER_COOKIE_NAME } from "@/server/http/userAuth";
+import {
+  createUserSession,
+  USER_COOKIE_NAME,
+  USER_SESSION_TTL_SECONDS,
+} from "@/server/http/userAuth";
 import { SUPABASE_ACCESS_COOKIE, SUPABASE_REFRESH_COOKIE } from "@/server/auth/supabase";
 import { parseJsonBody } from "@/server/http/validation";
 import { verifyPassword } from "@/server/security/password";
+import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(160),
@@ -23,6 +28,7 @@ export async function POST(request: Request) {
   const requestId = getRequestId(request);
   try {
     assertSameOrigin(request);
+    enforceRateLimit(requestRateLimitKey(request, "auth-login"), 10, 15 * 60_000);
     const body = await parseJsonBody(request, loginSchema);
     const db = getDb();
 
@@ -36,16 +42,18 @@ export async function POST(request: Request) {
       throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
     }
 
+    const userSession = await createUserSession(user.id);
     const res = jsonResponse(
       { id: user.id, email: user.email, displayName: user.displayName },
       200,
       requestId,
     );
-    res.cookies.set(USER_COOKIE_NAME, signUserCookie(user.id), {
+    res.cookies.set(USER_COOKIE_NAME, userSession.token, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
+      maxAge: USER_SESSION_TTL_SECONDS,
     });
     res.cookies.delete(SUPABASE_ACCESS_COOKIE);
     res.cookies.delete(SUPABASE_REFRESH_COOKIE);
