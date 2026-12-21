@@ -22,7 +22,12 @@ export async function GET(request: Request) {
   const slotEnd = new Date(Date.now() + 7200_000).toISOString();
   const facts = fetchFixtureEvidenceBundle(area, slotStart, slotEnd);
   const env = getEnv();
-  const user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser();
+  let user;
+  try {
+    user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser();
+  } catch (error) {
+    return errorResponse(error, requestId);
+  }
   const accessToken = user ? (await getSwiggyAccessToken(user.id)) ?? undefined : undefined;
   const live = await probeSwiggyMcp(accessToken).catch((error: unknown) => ({
       configured: Boolean(accessToken),
