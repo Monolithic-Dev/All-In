@@ -51,6 +51,8 @@ export default function DiscoverPage() {
   const [vegOnly, setVegOnly] = useState(false);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [source, setSource] = useState<"FIXTURE" | "SWIGGY_MCP" | null>(null);
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [occasionArea, setOccasionArea] = useState<string>("");
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [slots, setSlots] = useState<SlotOption[]>([]);
   const [slotMessage, setSlotMessage] = useState<string | null>(null);
@@ -59,14 +61,17 @@ export default function DiscoverPage() {
   const [inspectBusy, setInspectBusy] = useState(false);
   const [csrf, setCsrf] = useState<string | null>(null);
 
-  const runSearch = useCallback(async (searchQuery: string, token: string) => {
+  const runSearch = useCallback(async (searchQuery: string, token: string, areaOverride?: string) => {
     setBusy(true);
     setError(null);
     try {
       const response = await fetch(`/api/v1/occasions/${id}/discovery/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
-        body: JSON.stringify({ query: searchQuery }),
+        body: JSON.stringify({
+          query: searchQuery,
+          ...(areaOverride || occasionArea ? { area: areaOverride || occasionArea } : {}),
+        }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message ?? "Venue search failed.");
@@ -77,6 +82,7 @@ export default function DiscoverPage() {
           : [];
       setRestaurants(rawList);
       setSource(body.source === "SWIGGY_MCP" ? "SWIGGY_MCP" : "FIXTURE");
+      setFallbackReason(typeof body.reason === "string" ? body.reason : null);
       setSelected(null);
       setSlots([]);
       setSlotMessage(null);
@@ -85,25 +91,36 @@ export default function DiscoverPage() {
     } finally {
       setBusy(false);
     }
-  }, [id]);
+  }, [id, occasionArea]);
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/v1/occasions/${id}/me`, { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const payload = await response.json();
-        const data = payload.data ?? payload;
-        if (active && data.csrf) {
-          setCsrf(data.csrf);
-          void runSearch("", data.csrf);
+    Promise.all([
+      fetch(`/api/v1/occasions/${id}/me`, { cache: "no-store" }),
+      fetch(`/api/v1/occasions/${id}`, { cache: "no-store" }),
+    ])
+      .then(async ([meRes, occRes]) => {
+        if (!meRes.ok) return;
+        const mePayload = await meRes.json();
+        const meData = mePayload.data ?? mePayload;
+        let areaLabel = "";
+        if (occRes.ok) {
+          const occPayload = await occRes.json();
+          const occData = occPayload.data ?? occPayload;
+          areaLabel = typeof occData.areaLabel === "string" ? occData.areaLabel : "";
+        }
+        if (active && meData.csrf) {
+          setCsrf(meData.csrf);
+          if (areaLabel) setOccasionArea(areaLabel);
+          void runSearch("", meData.csrf, areaLabel);
         }
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [id, runSearch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   async function handleSearch(event: React.FormEvent) {
     event.preventDefault();
@@ -176,7 +193,11 @@ export default function DiscoverPage() {
         </div>
         <div className="space-y-3 text-sm leading-7 text-[var(--muted)]">
           <p>
-            Browse {source === "SWIGGY_MCP" ? "live Swiggy Dineout venues" : "curated Indiranagar demo venues"}, inspect menu highlights and time windows, then keep the group decision grounded in facts.
+            Browse{" "}
+            {source === "SWIGGY_MCP"
+              ? `live Swiggy Dineout venues${occasionArea ? ` around ${occasionArea}` : ""}`
+              : `curated demo venues${occasionArea ? ` for ${occasionArea}` : ""}`}
+            , inspect menu highlights and time windows, then keep the group decision grounded in facts.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <span className="status-pill px-3 py-1 text-[11px]">
@@ -188,6 +209,14 @@ export default function DiscoverPage() {
               {source === "SWIGGY_MCP" ? "Manage connection" : "Connect Swiggy Dineout"}
             </Link>
           </div>
+          {source === "FIXTURE" && fallbackReason && fallbackReason !== "FIXTURE_MODE" && (
+            <p className="text-xs text-[var(--coral)]">
+              {fallbackReason === "NOT_SIGNED_IN" && "Sign in to your AllIn account to use your connected Swiggy Dineout MCP."}
+              {fallbackReason === "NOT_CONNECTED" && "Swiggy Dineout MCP is not connected for this account yet — connect it in Evidence."}
+              {fallbackReason === "EMPTY_RESULT" && "Swiggy Dineout MCP returned no venues for this search; showing demo catalog."}
+              {fallbackReason === "MCP_ERROR" && "Swiggy Dineout MCP request failed; showing demo catalog until reconnected."}
+            </p>
+          )}
         </div>
       </section>
 
