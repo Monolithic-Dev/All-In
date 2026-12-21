@@ -582,3 +582,39 @@ export const userSession = pgTable(
     check("user_session_expiry_check", sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 );
+
+/**
+ * Encrypted third-party provider credentials owned by one AllIn account.
+ * Raw OAuth tokens never reach the browser or a query response; only the
+ * encrypted AES-GCM payload is persisted, bound to the account and provider.
+ */
+export const providerConnection = pgTable(
+  "provider_connection",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => userAccount.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: ["SWIGGY"] }).notNull(),
+    encryptedPayload: bytea("encrypted_payload").notNull(),
+    iv: bytea("iv").notNull(),
+    authTag: bytea("auth_tag").notNull(),
+    keyId: text("key_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("provider_connection_user_provider_unique").on(t.userId, t.provider),
+    index("provider_connection_user_idx").on(t.userId, t.provider),
+    check("provider_connection_provider_check", sql`${t.provider} = 'SWIGGY'`),
+    check("provider_connection_iv_len_check", sql`octet_length(${t.iv}) = 12`),
+    check(
+      "provider_connection_auth_tag_len_check",
+      sql`octet_length(${t.authTag}) = 16`,
+    ),
+  ],
+);

@@ -4,7 +4,7 @@
 
 - All restaurant, price, slot, capacity, and timing evidence in the default journey is synthetic fixture data.
 - AllIn does not place orders, reserve tables, process payments, or send provider writes.
-- The Swiggy MCP adapter is read-only and allowlisted. Live calls require an explicitly authorized environment and are not proven by the local stub.
+- The Swiggy MCP adapter is read-only and allowlisted. Live calls require an explicitly authorized environment; credentials are encrypted server-side and bound to the signed-in AllIn account, but live provider execution is not proven by the local stub.
 - The local MCP stub is a contract rehearsal, not the Swiggy server and not evidence of provider schema compatibility.
 
 ## Evidence boundary

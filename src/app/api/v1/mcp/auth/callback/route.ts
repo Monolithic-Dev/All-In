@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { exchangeSwiggyCode, SWIGGY_ACCESS_COOKIE, SWIGGY_OAUTH_COOKIE, SWIGGY_REFRESH_COOKIE } from "@/server/auth/swiggy";
+import { decodeSwiggyOAuthSession, exchangeSwiggyCode, saveSwiggyConnection, SWIGGY_ACCESS_COOKIE, SWIGGY_OAUTH_COOKIE, SWIGGY_REFRESH_COOKIE } from "@/server/auth/swiggy";
 import { errorResponse, getRequestId } from "@/server/http/response";
 import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
+import { requireUser } from "@/server/http/userAuth";
 
 export async function GET(request: Request) {
   try {
@@ -15,14 +16,23 @@ export async function GET(request: Request) {
   const state = url.searchParams.get("state");
   const raw = (await cookies()).get(SWIGGY_OAUTH_COOKIE)?.value;
   if (!code || !state || !raw) return NextResponse.redirect(new URL("/integrations?error=swiggy_oauth", request.url));
-  const session = JSON.parse(raw) as { verifier: string; state: string; redirectUri: string };
-  if (session.state !== state) return NextResponse.redirect(new URL("/integrations?error=swiggy_state", request.url));
+  const session = decodeSwiggyOAuthSession(raw);
+  let user;
+  try {
+    user = await requireUser();
+  } catch {
+    return NextResponse.redirect(new URL("/integrations?error=swiggy_auth", request.url));
+  }
+  if (!session || session.userId !== user.id || session.state !== state) {
+    return NextResponse.redirect(new URL("/integrations?error=swiggy_state", request.url));
+  }
   try {
     const tokens = await exchangeSwiggyCode(code, session.verifier, session.redirectUri);
+    await saveSwiggyConnection(user.id, tokens);
     const response = NextResponse.redirect(new URL("/integrations?connected=swiggy", request.url));
     response.cookies.delete(SWIGGY_OAUTH_COOKIE);
-    response.cookies.set(SWIGGY_ACCESS_COOKIE, tokens.access_token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: tokens.expires_in ?? 432000, path: "/" });
-    if (tokens.refresh_token) response.cookies.set(SWIGGY_REFRESH_COOKIE, tokens.refresh_token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30, path: "/" });
+    response.cookies.delete(SWIGGY_ACCESS_COOKIE);
+    response.cookies.delete(SWIGGY_REFRESH_COOKIE);
     return response;
   } catch {
     return NextResponse.redirect(new URL("/integrations?error=swiggy_token", request.url));
