@@ -33,7 +33,7 @@ export async function GET(request: Request) {
             : "EMPTY_RESULT";
       return jsonResponse(
         {
-          source: "FIXTURE",
+          source: env.APP_MODE === "FIXTURE" ? "FIXTURE" : "UNAVAILABLE",
           reason,
           areaResolved: resolved.label,
           areaProvider: resolved.provider,

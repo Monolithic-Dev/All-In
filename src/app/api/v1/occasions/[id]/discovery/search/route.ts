@@ -76,14 +76,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       }
     }
 
-    let fixtureRestaurants = searchFixtureRestaurants(targetArea, body.query);
-    if (fixtureRestaurants.length === 0 && !body.query) {
-      fixtureRestaurants = searchFixtureRestaurants("", "");
-    }
+    const fixtureRestaurants = env.APP_MODE === "FIXTURE"
+      ? searchFixtureRestaurants(targetArea, body.query)
+      : [];
 
     return jsonResponse(
       {
-        source: "FIXTURE",
+        source: env.APP_MODE === "FIXTURE" ? "FIXTURE" : "UNAVAILABLE",
         reason: fallbackReason,
         ...(fallbackDetail ? { detail: fallbackDetail } : {}),
         capacityConfirmed: false,

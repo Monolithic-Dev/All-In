@@ -163,7 +163,7 @@ export function searchFixtureRestaurants(area: string, query = "") {
     const haystack = `${restaurant.name} ${restaurant.area} ${restaurant.locality} ${restaurant.cuisine.join(" ")} ${menuText}`.toLowerCase();
     const matchesArea = isDefaultCity || haystack.includes(areaTerm) || restaurant.locality.toLowerCase().includes(areaTerm);
     const matchesQuery = queryTerms.every((term) => haystack.includes(term));
-    return (matchesArea || queryTerms.length > 0) && matchesQuery;
+    return matchesArea && matchesQuery;
   });
 }
 

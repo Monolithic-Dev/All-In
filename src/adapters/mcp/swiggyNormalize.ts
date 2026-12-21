@@ -168,14 +168,22 @@ export function normalizeSwiggyRestaurant(raw: unknown, index = 0): NormalizedRe
 export function extractSwiggyRestaurants(payload: unknown): NormalizedRestaurant[] {
   if (!payload || typeof payload !== "object") return [];
   const root = payload as Record<string, unknown>;
-  const structured = (root.structuredContent as Record<string, unknown> | undefined) ?? root;
-  const data = (structured.data as Record<string, unknown> | undefined) ?? structured;
+  const structured = root.structuredContent ?? root;
+  const structuredRecord =
+    structured && typeof structured === "object" && !Array.isArray(structured)
+      ? (structured as Record<string, unknown>)
+      : undefined;
+  const data =
+    structuredRecord?.data && typeof structuredRecord.data === "object" && !Array.isArray(structuredRecord.data)
+      ? (structuredRecord.data as Record<string, unknown>)
+      : structuredRecord;
   const list =
-    (Array.isArray(data.restaurants) ? data.restaurants : null) ??
-    (Array.isArray(structured.restaurants) ? structured.restaurants : null) ??
+    (Array.isArray(structured) ? structured : null) ??
+    (Array.isArray(data?.restaurants) ? data.restaurants : null) ??
+    (Array.isArray(structuredRecord?.restaurants) ? structuredRecord.restaurants : null) ??
     (Array.isArray(root.restaurants) ? root.restaurants : null) ??
-    (Array.isArray(data.venues) ? data.venues : null) ??
-    (Array.isArray(data.items) ? data.items : null) ??
+    (Array.isArray(data?.venues) ? data.venues : null) ??
+    (Array.isArray(data?.items) ? data.items : null) ??
     [];
   return list
     .map((item, idx) => normalizeSwiggyRestaurant(item, idx))

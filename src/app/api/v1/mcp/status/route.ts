@@ -19,10 +19,12 @@ export async function GET(request: Request) {
   }
   const url = new URL(request.url);
   const area = url.searchParams.get("area") ?? "Indiranagar";
+  const env = getEnv();
   const slotStart = new Date(Date.now() + 3600_000).toISOString();
   const slotEnd = new Date(Date.now() + 7200_000).toISOString();
-  const facts = fetchFixtureEvidenceBundle(area, slotStart, slotEnd);
-  const env = getEnv();
+  const facts = env.APP_MODE === "FIXTURE"
+    ? fetchFixtureEvidenceBundle(area, slotStart, slotEnd)
+    : [];
   const user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser().catch(() => undefined);
   const accessToken = user ? (await getSwiggyAccessToken(user.id)) ?? undefined : undefined;
   const live = await probeSwiggyMcp(accessToken).catch((error: unknown) => ({
@@ -42,7 +44,9 @@ export async function GET(request: Request) {
       capabilities,
       requiresAuth: env.APP_MODE !== "FIXTURE" && !user,
       sampleFacts: facts,
-      sampleRestaurants: searchFixtureRestaurants(area),
+      ...(env.APP_MODE === "FIXTURE"
+        ? { sampleRestaurants: searchFixtureRestaurants(area) }
+        : {}),
     },
     200,
     requestId,
