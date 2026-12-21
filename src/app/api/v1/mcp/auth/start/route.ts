@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
-import { createSwiggyPkce, registerSwiggyClient, SWIGGY_OAUTH_COOKIE } from "@/server/auth/swiggy";
+import { createSwiggyPkce, encodeSwiggyOAuthSession, registerSwiggyClient, SWIGGY_OAUTH_COOKIE } from "@/server/auth/swiggy";
 import { errorResponse, getRequestId } from "@/server/http/response";
 import { enforceRateLimit, requestRateLimitKey } from "@/server/security/rateLimit";
+import { requireUser } from "@/server/http/userAuth";
 
 export async function GET(request: Request) {
+  let user;
+  try {
+    user = await requireUser();
+  } catch (error) {
+    return errorResponse(error, getRequestId(request));
+  }
   try {
     enforceRateLimit(requestRateLimitKey(request, "auth-swiggy"), 10, 15 * 60_000);
   } catch (error) {
@@ -22,7 +29,7 @@ export async function GET(request: Request) {
   authorize.searchParams.set("state", pkce.state);
   authorize.searchParams.set("scope", "mcp:tools");
   const response = NextResponse.redirect(authorize);
-  response.cookies.set(SWIGGY_OAUTH_COOKIE, JSON.stringify({ verifier: pkce.verifier, state: pkce.state, redirectUri }), {
+  response.cookies.set(SWIGGY_OAUTH_COOKIE, encodeSwiggyOAuthSession({ userId: user.id, verifier: pkce.verifier, state: pkce.state, redirectUri }), {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/",
   });
   return response;
