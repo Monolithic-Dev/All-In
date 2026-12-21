@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/ProductIcon";
 import { ModeBanner } from "@/components/ModeBanner";
 import { OccasionNav } from "@/components/occasion/OccasionNav";
 import {

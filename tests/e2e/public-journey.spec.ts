@@ -15,6 +15,13 @@ test.describe("public local planning journey", () => {
     await expect(page.getByRole("heading", { name: /Bring your constraints/ })).toBeVisible();
   });
 
+  test("dashboard routes into the canonical consent-aware journeys", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: /create an outing/i })).toHaveAttribute("href", "/new");
+    await expect(page.getByRole("link", { name: /join with an invite/i })).toHaveAttribute("href", "/join");
+    await expect(page.getByText(/FIXTURE MODE|Creating a private outing/i)).toHaveCount(0);
+  });
+
   test("integration hub clearly labels the local fallback", async ({ page }) => {
     await page.goto("/integrations");
     await expect(page.locator("main").getByText(/Demo evidence|Evidence connection/).first()).toBeVisible();

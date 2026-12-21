@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass, FileCheck2, LockKeyhole, Scale, Settings2 } from "lucide-react";
+import { Compass, FileCheck2, LockKeyhole, Scale, Settings2 } from "@/components/ProductIcon";
 
 const LINKS = [
   { suffix: "", label: "Overview", icon: Scale },

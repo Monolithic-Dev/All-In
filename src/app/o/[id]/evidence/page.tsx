@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CheckCircle2, CircleAlert, RefreshCw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, CircleAlert, RefreshCw, ShieldCheck } from "@/components/ProductIcon";
 import { JourneyStateCard } from "@/components/JourneyStateCard";
 
 export default function EvidencePage() {

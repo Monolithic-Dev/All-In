@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, LockKeyhole, ShieldCheck } from "@/components/ProductIcon";
 import { OccasionNav } from "@/components/occasion/OccasionNav";
 
 interface JourneyStateCardProps {

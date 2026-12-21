@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarClock, ChevronRight, MapPin } from "lucide-react";
+import { CalendarClock, ChevronRight, MapPin } from "@/components/ProductIcon";
 import { JourneyStateCard } from "@/components/JourneyStateCard";
 
 interface ActivePlan { venueName?: string; mealName?: string; slotStartIso?: string; areaLabel?: string }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, CircleUserRound, ReceiptText } from "lucide-react";
+import { ArrowRight, CircleUserRound, ReceiptText } from "@/components/ProductIcon";
 import { JourneyStateCard } from "@/components/JourneyStateCard";
 
 interface Assignment { venueName?: string; mealName?: string; totalCostPaise?: number }

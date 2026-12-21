@@ -1,11 +1,4 @@
-import {
-  Check,
-  CircleAlert,
-  ClipboardCheck,
-  Clock3,
-  LockKeyhole,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, CircleAlert, ClipboardText, Clock3, LockKeyhole, type ProductIcon } from "@/components/ProductIcon";
 
 export type OccasionState =
   | "COLLECTING"
@@ -19,7 +12,7 @@ export type OccasionState =
 interface StateDefinition {
   label: string;
   description: string;
-  icon: LucideIcon;
+  icon: ProductIcon;
   tone: "neutral" | "ready" | "warning" | "danger";
 }
 
@@ -33,13 +26,13 @@ const DEFINITIONS: Record<string, StateDefinition> = {
   READY_TO_PLAN: {
     label: "Ready to build a plan",
     description: "The roster is set. The host can check the evidence and build options.",
-    icon: ClipboardCheck,
+    icon: ClipboardText,
     tone: "ready",
   },
   PLAN_PROPOSED: {
     label: "Plan ready for review",
     description: "Review the current plan privately before you decide.",
-    icon: ClipboardCheck,
+    icon: ClipboardText,
     tone: "ready",
   },
   READY_SIM: {

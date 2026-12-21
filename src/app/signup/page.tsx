@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, UserPlus } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, UserPlus } from "@/components/ProductIcon";
 import { motion } from "framer-motion";
 
 export default function SignupPage() {

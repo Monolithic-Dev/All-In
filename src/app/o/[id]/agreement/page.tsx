@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock3, UsersRound } from "lucide-react";
+import { CheckCircle2, Clock3, UsersRound } from "@/components/ProductIcon";
 import { JourneyStateCard } from "@/components/JourneyStateCard";
 
 export default function AgreementPage() {

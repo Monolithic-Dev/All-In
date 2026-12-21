@@ -1,139 +1,56 @@
-"use client";
-
-import type { FormEvent } from "react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { CreateOutingForm } from "@/components/dashboard/CreateOutingForm";
-import { JoinOutingForm } from "@/components/dashboard/JoinOutingForm";
+import Link from "next/link";
+import { ArrowRight, CalendarDots, ShieldCheck, Ticket } from "@/components/ProductIcon";
 import { PlanningSteps } from "@/components/dashboard/PlanningSteps";
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [title, setTitle] = useState("Team Dinner");
-  const [areaLabel, setAreaLabel] = useState("Indiranagar, Bengaluru");
-  const [targetSize, setTargetSize] = useState(4);
-  const [inviteToken, setInviteToken] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const startAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
-      const response = await fetch("/api/v1/occasions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          areaLabel,
-          targetSize,
-          startAt,
-          originalLabel: title,
-          originalStart: startAt,
-          approvedContext: true,
-          adultConsent: true,
-          mode: "FIXTURE",
-        }),
-      });
-      const payload = await response.json();
-      if (!response.ok) {
-        setError(payload.error?.message ?? "Failed to create outing.");
-        return;
-      }
-      router.push(`/o/${payload.data?.occasionId ?? payload.occasionId}`);
-    } catch {
-      setError("Could not create the outing. Check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRedeem(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const response = await fetch("/api/v1/invites/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: inviteToken.trim(), adultConsent: true }),
-      });
-      const payload = await response.json();
-      if (!response.ok) {
-        setError(payload.error?.message ?? "Failed to redeem invite.");
-        return;
-      }
-      router.push(`/o/${payload.data?.occasionId ?? payload.occasionId}`);
-    } catch {
-      setError("Could not join the outing. Check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <main className="app-shell max-w-6xl">
-      <motion.header
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="border-b border-[var(--line)] pb-8"
-      >
+      <header className="border-b border-[var(--line)] pb-8">
         <p className="eyebrow">Your planning desk</p>
         <h1 className="mt-3 max-w-2xl text-4xl font-semibold leading-[1.02] tracking-[-0.07em] text-[var(--ink)] sm:text-5xl">
-          Make the next group plan easier.
+          Start with the people. Finish with one clear plan.
         </h1>
         <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--muted)] sm:text-base">
-          Start a new outing or join one that is already in motion. Personal constraints stay with the person who entered them.
+          Choose the path that matches your role. Private constraints stay with the person who entered them, and every shared decision remains read-only until the group agrees.
         </p>
-      </motion.header>
+      </header>
 
-      {error && (
-        <div
-          role="alert"
-          className="mt-6 rounded-lg border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--danger)]"
-        >
-          {error}
-        </div>
-      )}
-
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.18fr)_minmax(19rem,.82fr)]">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.04 }}
-        >
-          <CreateOutingForm
-            title={title}
-            areaLabel={areaLabel}
-            targetSize={targetSize}
-            busy={busy}
-            onTitleChange={setTitle}
-            onAreaChange={setAreaLabel}
-            onTargetSizeChange={setTargetSize}
-            onSubmit={handleCreate}
-          />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-        >
-          <JoinOutingForm
-            inviteToken={inviteToken}
-            busy={busy}
-            onInviteChange={setInviteToken}
-            onSubmit={handleRedeem}
-          />
-          <div className="mt-6">
-            <PlanningSteps />
+      <section className="mt-8 grid gap-5 lg:grid-cols-2" aria-label="Choose a planning path">
+        <Link href="/new" className="surface hover-lift group p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--apricot-soft)] text-[var(--teal)]">
+              <CalendarDots size={24} weight="duotone" aria-hidden="true" />
+            </span>
+            <ArrowRight size={20} weight="bold" className="text-[var(--muted)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--teal)]" aria-hidden="true" />
           </div>
-        </motion.div>
-      </div>
+          <p className="mt-8 text-xs font-semibold text-[var(--teal)]">For hosts</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-[-0.05em] text-[var(--ink)]">Create an outing</h2>
+          <p className="mt-3 max-w-md text-sm leading-6 text-[var(--muted)]">Set the place, time, and group size, then invite people into a consent-aware private workspace.</p>
+          <span className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[var(--teal)]">Start a new plan <ArrowRight size={16} weight="bold" aria-hidden="true" /></span>
+        </Link>
+
+        <Link href="/join" className="surface hover-lift group p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--teal)_11%,var(--surface))] text-[var(--teal)]">
+              <Ticket size={24} weight="duotone" aria-hidden="true" />
+            </span>
+            <ArrowRight size={20} weight="bold" className="text-[var(--muted)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--teal)]" aria-hidden="true" />
+          </div>
+          <p className="mt-8 text-xs font-semibold text-[var(--teal)]">For invitees</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-[-0.05em] text-[var(--ink)]">Join with an invite</h2>
+          <p className="mt-3 max-w-md text-sm leading-6 text-[var(--muted)]">Paste the one-time token your host shared. No account is required to add your own private constraints.</p>
+          <span className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[var(--teal)]">Enter an invite <ArrowRight size={16} weight="bold" aria-hidden="true" /></span>
+        </Link>
+      </section>
+
+      <section className="mt-6 grid gap-5 lg:grid-cols-[1.08fr_.92fr] lg:items-start">
+        <div className="surface-muted p-6 sm:p-8">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]"><ShieldCheck size={18} weight="duotone" className="text-[var(--teal)]" aria-hidden="true" />A private planning loop</div>
+          <p className="mt-3 max-w-xl text-sm leading-7 text-[var(--muted)]">AllIn keeps sensitive inputs on the member side of the workspace and surfaces only the evidence and plan details the group needs to make a decision.</p>
+          <Link href="/integrations" className="btn-secondary mt-6 w-fit px-4 py-3 text-sm">Review the evidence connection <ArrowRight size={16} weight="bold" aria-hidden="true" /></Link>
+        </div>
+        <PlanningSteps />
+      </section>
     </main>
   );
 }
