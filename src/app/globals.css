@@ -1,5 +1,10 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "../styles/tokens.css";
+
+/* Keep Tailwind's scanner focused on product code. Tooling and local skills may
+   contain strings that resemble arbitrary utility values. */
+@source "./";
+@source "../components";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
