@@ -85,7 +85,7 @@ export function LocationAutocomplete({
   const showDropdown = open && value.trim().length >= 2 && (loading || suggestions.length > 0);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative" onMouseLeave={() => setOpen(false)}>
       <MapPinLine
         size={17}
         weight="duotone"
@@ -131,7 +131,7 @@ export function LocationAutocomplete({
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute z-40 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-lg"
+          className="absolute z-40 mt-2 max-h-32 w-full overflow-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-lg"
         >
           {loading && suggestions.length === 0 ? (
             <li className="px-3 py-2 text-xs text-[var(--muted)]">Searching locations…</li>

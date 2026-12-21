@@ -69,6 +69,14 @@ describe("swiggyNormalize", () => {
     });
   });
 
+  it("extracts restaurants when MCP text content is a bare JSON array", () => {
+    expect(
+      extractSwiggyRestaurants({
+        structuredContent: [{ restaurantId: "sw-1", name: "Ettimadai Cafe" }],
+      }),
+    ).toMatchObject([{ id: "sw-1", name: "Ettimadai Cafe" }]);
+  });
+
   it("returns null for invalid restaurant entries", () => {
     expect(normalizeSwiggyRestaurant(null)).toBeNull();
     expect(normalizeSwiggyRestaurant({})).toBeNull();

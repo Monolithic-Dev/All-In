@@ -83,8 +83,8 @@ export function normalizeMcpResponse(input: unknown): Record<string, unknown> {
   if (typeof rawText === "string") {
     try {
       const parsed = JSON.parse(rawText) as unknown;
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("not an object envelope");
+      if (!parsed || typeof parsed !== "object") {
+        throw new Error("not a JSON object or array");
       }
       normalizedResult = { ...result, structuredContent: parsed };
     } catch {

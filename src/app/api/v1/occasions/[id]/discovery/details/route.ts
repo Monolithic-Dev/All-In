@@ -42,9 +42,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       }
     }
 
-    const restaurant = getFixtureRestaurantDetails(body.restaurantId);
-    if (!restaurant) throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found.");
-    return jsonResponse({ source: "FIXTURE", capacityConfirmed: false, restaurant }, 200, requestId);
+    if (env.APP_MODE === "FIXTURE") {
+      const restaurant = getFixtureRestaurantDetails(body.restaurantId);
+      if (!restaurant) throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found.");
+      return jsonResponse({ source: "FIXTURE", capacityConfirmed: false, restaurant }, 200, requestId);
+    }
+    throw new AppError(503, "MCP_UNAVAILABLE", "Live Swiggy Dineout discovery is unavailable.");
   } catch (error) {
     return errorResponse(error, requestId);
   }

@@ -21,7 +21,7 @@ export default function NewOccasionPage() {
   const router = useRouter();
   const [values, setValues] = useState<OutingWizardValues>({
     title: "Team Dinner",
-    areaLabel: "Indiranagar, Bengaluru",
+    areaLabel: "",
     targetSize: 4,
     startAt: defaultStartAt(),
     adultConsent: false,

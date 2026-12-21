@@ -50,8 +50,9 @@ export default function DiscoverPage() {
   const [activeCuisine, setActiveCuisine] = useState<string>("All");
   const [vegOnly, setVegOnly] = useState(false);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [source, setSource] = useState<"FIXTURE" | "SWIGGY_MCP" | null>(null);
+  const [source, setSource] = useState<"FIXTURE" | "SWIGGY_MCP" | "UNAVAILABLE" | null>(null);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [fallbackDetail, setFallbackDetail] = useState<string | null>(null);
   const [occasionArea, setOccasionArea] = useState<string>("");
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [slots, setSlots] = useState<SlotOption[]>([]);
@@ -81,8 +82,15 @@ export default function DiscoverPage() {
           ? body.restaurants.restaurants
           : [];
       setRestaurants(rawList);
-      setSource(body.source === "SWIGGY_MCP" ? "SWIGGY_MCP" : "FIXTURE");
+      setSource(
+        body.source === "SWIGGY_MCP"
+          ? "SWIGGY_MCP"
+          : body.source === "FIXTURE"
+            ? "FIXTURE"
+            : "UNAVAILABLE",
+      );
       setFallbackReason(typeof body.reason === "string" ? body.reason : null);
+      setFallbackDetail(typeof body.detail === "string" ? body.detail : null);
       setSelected(null);
       setSlots([]);
       setSlotMessage(null);
@@ -196,25 +204,36 @@ export default function DiscoverPage() {
             Browse{" "}
             {source === "SWIGGY_MCP"
               ? `live Swiggy Dineout venues${occasionArea ? ` around ${occasionArea}` : ""}`
-              : `curated demo venues${occasionArea ? ` for ${occasionArea}` : ""}`}
+              : source === "FIXTURE"
+                ? `curated demo venues${occasionArea ? ` for ${occasionArea}` : ""}`
+                : `live Swiggy Dineout venues${occasionArea ? ` around ${occasionArea}` : ""} are unavailable right now`}
             , inspect menu highlights and time windows, then keep the group decision grounded in facts.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <span className="status-pill px-3 py-1 text-[11px]">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {source === "SWIGGY_MCP" ? "Live · Swiggy Dineout MCP" : "Demo catalog · read-only"}
+              {source === "SWIGGY_MCP"
+                ? "Live · Swiggy Dineout MCP"
+                : source === "FIXTURE"
+                  ? "Demo catalog · read-only"
+                  : "Live lookup unavailable"}
             </span>
             <Link href="/integrations" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--teal)] hover:underline">
               <Plug className="h-3.5 w-3.5" aria-hidden="true" />
               {source === "SWIGGY_MCP" ? "Manage connection" : "Connect Swiggy Dineout"}
             </Link>
           </div>
-          {source === "FIXTURE" && fallbackReason && fallbackReason !== "FIXTURE_MODE" && (
+          {((source === "UNAVAILABLE") || (source === "FIXTURE" && fallbackReason && fallbackReason !== "FIXTURE_MODE")) && (
             <p className="text-xs text-[var(--coral)]">
               {fallbackReason === "NOT_SIGNED_IN" && "Sign in to your AllIn account to use your connected Swiggy Dineout MCP."}
               {fallbackReason === "NOT_CONNECTED" && "Swiggy Dineout MCP is not connected for this account yet — connect it in Evidence."}
               {fallbackReason === "EMPTY_RESULT" && "Swiggy Dineout MCP returned no venues for this search; showing demo catalog."}
-              {fallbackReason === "MCP_ERROR" && "Swiggy Dineout MCP request failed; showing demo catalog until reconnected."}
+              {fallbackReason === "MCP_ERROR" && (
+                <>
+                  Swiggy Dineout MCP request failed
+                  {fallbackDetail ? `: ${fallbackDetail}` : "; showing demo catalog until reconnected."}
+                </>
+              )}
             </p>
           )}
         </div>
@@ -358,9 +377,13 @@ export default function DiscoverPage() {
         <div className="surface-muted mt-8 grid min-h-56 place-items-center p-8 text-center">
           <div>
             <MapPin className="mx-auto h-6 w-6 text-[var(--teal)]" aria-hidden="true" />
-            <p className="mt-4 font-semibold text-[var(--ink)]">No matching venues found.</p>
+            <p className="mt-4 font-semibold text-[var(--ink)]">
+              {source === "UNAVAILABLE" ? "Live venue search is unavailable." : "No matching venues found."}
+            </p>
             <p className="mt-1 max-w-sm text-sm leading-6 text-[var(--muted)]">
-              Try clearing a cuisine filter or searching another dish.
+              {source === "UNAVAILABLE"
+                ? "Reconnect Swiggy Dineout or try again when the read-only service is available."
+                : "Try clearing a cuisine filter or searching another dish."}
             </p>
           </div>
         </div>

@@ -49,6 +49,18 @@ describe("Read-only MCP Fixture Adapter", () => {
     expect(() => parseMcpPayload('{"error":{"message":"denied"}}')).toThrow("denied");
   });
 
+  it("accepts a JSON array in MCP text content for providers that omit an envelope", () => {
+    expect(
+      normalizeMcpResponse({
+        result: {
+          content: [{ type: "text", text: '[{"restaurantId":"sw-1","name":"Ettimadai Cafe"}]' }],
+        },
+      }),
+    ).toMatchObject({
+      structuredContent: [{ restaurantId: "sw-1", name: "Ettimadai Cafe" }],
+    });
+  });
+
   it("enforces the exact 3-tool Dineout read-only allowlist and blocks other/write tools", () => {
     expect(Array.from(DINEOUT_READ_ALLOWLIST).sort()).toEqual([
       "get_available_slots",
