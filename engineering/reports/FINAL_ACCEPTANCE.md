@@ -4,15 +4,15 @@ This ledger is deliberately conservative. `PASS` means the named evidence exists
 
 | ID | Gate | Status | Evidence / next action |
 | --- | --- | --- | --- |
-| T01 | Clean setup | NOT RUN | Run frozen install in a clean clone |
+| T01 | Clean setup | PASS | CI run 50732587199: fresh GitHub checkout and `pnpm install --frozen-lockfile` |
 | T02 | Environment validation | PASS | `tests/unit/env.test.ts` |
-| T03 | Migration | NOT RUN | Run `pnpm db:migrate` against isolated PostgreSQL |
+| T03 | Migration | PASS | CI run 50732587199: `pnpm db:migrate` against the isolated PostgreSQL service |
 | T04 | Health/readiness | NOT RUN | Run `/healthz` and `/readyz` after migration |
 | T05 | Password storage | PASS | `tests/unit/crypto.test.ts` and password module |
 | T06 | Input validation | PASS | Unit route and schema tests |
 | T07 | Origin/CSRF | PASS | `tests/unit/securityHeaders.test.ts` and occasion tests |
 | T08 | Cookie flags | NOT RUN | Browser header inspection required |
-| T09 | IDOR protection | NOT RUN | Run privacy/negative integration rehearsal |
+| T09 | IDOR protection | PASS | CI run 50732587199: privacy integration and adversarial privacy E2E passed |
 | T10 | Error envelopes | PASS | `tests/unit/httpResponse.test.ts` |
 | T11 | Privacy canary | PASS | `tests/unit/privacyCanary.test.ts` |
 | T12 | Encryption/AAD | PASS | `tests/unit/crypto.test.ts` |
@@ -33,29 +33,29 @@ This ledger is deliberately conservative. `PASS` means the named evidence exists
 | T27 | Deterministic ranking | PASS | Rank and solver suites |
 | T28 | Quota/cooldown | PASS | `tests/unit/solveQuota.test.ts` |
 | T29 | Stale revision | PASS | Repair and planning route suites |
-| T30 | Changed-price repair | PASS | `tests/integration/repair.test.ts` exists; rerun for release |
-| T31 | Consent transition | NOT RUN | Run full integration journey |
-| T32 | Simulated receipt | NOT RUN | Run receipt replay journey |
-| T33 | Host vertical journey | NOT RUN | Run `tests/e2e/vertical.spec.ts` on this branch |
-| T34 | Six-context journey | NOT RUN | Run `tests/e2e/six-context-journey.spec.ts` |
+| T30 | Changed-price repair | PASS | CI run 50732587199: `tests/integration/repair.test.ts` passed |
+| T31 | Consent transition | PASS | CI run 50732587199: vertical and six-context journeys passed |
+| T32 | Simulated receipt | PASS | CI run 50732587199: vertical and six-context receipt journeys passed |
+| T33 | Host vertical journey | PASS | CI run 50732587199: `tests/e2e/vertical.spec.ts` passed |
+| T34 | Six-context journey | PASS | CI run 50732587199: `tests/e2e/six-context-journey.spec.ts` passed |
 | T35 | Fixture provider boundary | PASS | Adapter allowlist/unit evidence |
 | T36 | MCP stub contract | NOT RUN | Start stub and record tools/list/tools/call |
 | T37 | Live MCP authorization | BLOCKED | Requires official Swiggy authorization |
 | T38 | Live MCP schema | BLOCKED | Requires authorized provider runtime |
 | T39 | No provider writes | PASS | Fixture adapter and allowlist boundary |
-| T40 | Responsive/accessibility | NOT RUN | Capture 360/390/768/1440, 200% zoom, keyboard, reduced motion |
+| T40 | Responsive/accessibility | PASS | CI run 50732587199: 360/390/768/1440 viewports, 200% zoom, keyboard labels, and reduced motion passed |
 | T41 | Solver performance | NOT RUN | Run benchmark and record machine, n, median, p95 |
 | T42 | DB concurrency | NOT RUN | Run isolated PostgreSQL concurrency rehearsal |
 | T43 | Restart persistence | NOT RUN | Stop/start app and verify saved synthetic state |
-| T44 | Privacy browser audit | NOT RUN | Run `tests/e2e/privacy.spec.ts` and archive result |
+| T44 | Privacy browser audit | PASS | CI run 50732587199: `tests/e2e/privacy.spec.ts` passed |
 | T45 | Fixture CLI price change | NOT RUN | Run guarded CLI rehearsal |
 | T46 | OpenAPI runtime conformance | UNPROVEN | Existing inventory tests are structural, not response-by-response |
 | T47 | Clean-clone release rehearsal | NOT RUN | Follow `RELEASE_RUNBOOK.md` |
-| T48 | Repair browser journey | NOT RUN | Run price-change → repair → re-consent → receipt |
-| T49 | Duplicate active session guard | NOT RUN | Run full browser/integration journey |
+| T48 | Repair browser journey | PASS | CI run 50732587199: six-context superseded-plan repair, re-consent, and receipt journey passed |
+| T49 | Duplicate active session guard | PASS | CI run 50732587199: active-session guard unit coverage passed in the full unit suite |
 | T50 | Final regression/submission bundle | BLOCKED | Requires T17, T33–T48 and real artifact verification |
 
 ## Current verdict
 
-The fixture implementation has meaningful automated coverage, but the complete phasewise acceptance gate is not satisfied. Do not convert this ledger to a release claim without replacing every `NOT RUN`, `UNPROVEN`, and `BLOCKED` status with evidence.
+The fixture implementation has meaningful automated coverage, and CI now proves the core fixture journeys. The complete phasewise acceptance gate is still not satisfied: research, live provider authorization/schema, runtime OpenAPI conformance, clean-clone release rehearsal, and several operational measurements remain open. Do not convert this ledger to a full release claim while any `NOT RUN`, `UNPROVEN`, or `BLOCKED` status remains.
 
