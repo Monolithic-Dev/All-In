@@ -173,7 +173,16 @@ export default function IntegrationsPage() {
     }
   }
 
-  useEffect(() => { void fetchEvidence("Indiranagar"); }, []);
+  useEffect(() => {
+    void fetchEvidence("Indiranagar");
+  }, []);
+
+  useEffect(() => {
+    if (data?.status === "connected" && restaurants.length === 0) {
+      void searchRestaurants(area, searchQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.status]);
 
   const isConnected = data?.status === "connected";
   const isChecking = loading && !data;
@@ -192,8 +201,13 @@ export default function IntegrationsPage() {
           ) : liveDiscoveryEnabled ? (
             data?.requiresAuth ? (
               <a href="/login" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Sign in to connect Swiggy Dineout</a>
+            ) : isConnected ? (
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <a href="/dashboard" className="btn-primary px-4 py-3 text-sm">Open planning desk →</a>
+                <a href="/api/v1/mcp/auth/start" className="btn-secondary px-4 py-3 text-sm"><Plug size={16} weight="duotone" aria-hidden="true" />Reconnect</a>
+              </div>
             ) : (
-              <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />{isConnected ? "Reconnect Swiggy Dineout" : "Connect Swiggy Dineout"}</a>
+              <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Connect Swiggy Dineout</a>
             )
           ) : (
             <div className="mt-6 space-y-2">
