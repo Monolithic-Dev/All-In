@@ -27,6 +27,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const env = getEnv();
     const targetArea = body.area?.trim() || "Indiranagar Bengaluru";
     let fallbackReason: string = "FIXTURE_MODE";
+    let fallbackDetail: string | undefined;
     if (env.APP_MODE !== "FIXTURE" && process.env.ALLOW_PROVIDER_READ === "true") {
       const user = await requireUser().catch(() => null);
       if (!user) {
@@ -66,19 +67,27 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
             } else {
               fallbackReason = "EMPTY_RESULT";
             }
-          } catch {
+          } catch (err) {
             fallbackReason = "MCP_ERROR";
+            fallbackDetail =
+              err instanceof Error ? err.message.slice(0, 160) : "Unknown MCP error";
           }
         }
       }
+    }
+
+    let fixtureRestaurants = searchFixtureRestaurants(targetArea, body.query);
+    if (fixtureRestaurants.length === 0 && !body.query) {
+      fixtureRestaurants = searchFixtureRestaurants("", "");
     }
 
     return jsonResponse(
       {
         source: "FIXTURE",
         reason: fallbackReason,
+        ...(fallbackDetail ? { detail: fallbackDetail } : {}),
         capacityConfirmed: false,
-        restaurants: searchFixtureRestaurants(targetArea, body.query),
+        restaurants: fixtureRestaurants,
       },
       200,
       requestId,

@@ -52,6 +52,7 @@ export default function DiscoverPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [source, setSource] = useState<"FIXTURE" | "SWIGGY_MCP" | null>(null);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [fallbackDetail, setFallbackDetail] = useState<string | null>(null);
   const [occasionArea, setOccasionArea] = useState<string>("");
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [slots, setSlots] = useState<SlotOption[]>([]);
@@ -83,6 +84,7 @@ export default function DiscoverPage() {
       setRestaurants(rawList);
       setSource(body.source === "SWIGGY_MCP" ? "SWIGGY_MCP" : "FIXTURE");
       setFallbackReason(typeof body.reason === "string" ? body.reason : null);
+      setFallbackDetail(typeof body.detail === "string" ? body.detail : null);
       setSelected(null);
       setSlots([]);
       setSlotMessage(null);
@@ -214,7 +216,12 @@ export default function DiscoverPage() {
               {fallbackReason === "NOT_SIGNED_IN" && "Sign in to your AllIn account to use your connected Swiggy Dineout MCP."}
               {fallbackReason === "NOT_CONNECTED" && "Swiggy Dineout MCP is not connected for this account yet — connect it in Evidence."}
               {fallbackReason === "EMPTY_RESULT" && "Swiggy Dineout MCP returned no venues for this search; showing demo catalog."}
-              {fallbackReason === "MCP_ERROR" && "Swiggy Dineout MCP request failed; showing demo catalog until reconnected."}
+              {fallbackReason === "MCP_ERROR" && (
+                <>
+                  Swiggy Dineout MCP request failed
+                  {fallbackDetail ? `: ${fallbackDetail}` : "; showing demo catalog until reconnected."}
+                </>
+              )}
             </p>
           )}
         </div>
