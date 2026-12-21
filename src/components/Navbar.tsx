@@ -72,7 +72,7 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-0.5 sm:gap-2">
-          {!isOutingWorkspace && NAV_LINKS.map((item) => {
+          {!isOutingWorkspace && account && NAV_LINKS.map((item) => {
             const Icon = item.icon;
             const active = pathname?.startsWith(item.href);
             return (
