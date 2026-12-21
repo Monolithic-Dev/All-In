@@ -19,7 +19,9 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const query = url.searchParams.get("query")?.trim() || "restaurant";
     const area = url.searchParams.get("area")?.trim() || "Indiranagar";
-    const coordinates = AREAS[area.toLowerCase()] ?? AREAS.bengaluru;
+    const areaKey = area.toLowerCase();
+    const matchedCoordinates = AREAS[areaKey];
+    const coordinates = matchedCoordinates ?? AREAS.bengaluru;
     const env = getEnv();
     const user = env.APP_MODE === "FIXTURE" ? undefined : await requireUser();
     const accessToken = user ? (await getSwiggyAccessToken(user.id)) ?? undefined : undefined;
@@ -28,8 +30,35 @@ export async function GET(request: Request) {
       ...coordinates,
       limit: 10,
     }, accessToken);
-    if (!result) return jsonResponse({ source: "FIXTURE", restaurants: [] }, 200, requestId);
-    return jsonResponse({ source: "SWIGGY_MCP", result }, 200, requestId);
+    if (!result) {
+      const reason =
+        env.APP_MODE === "FIXTURE"
+          ? "FIXTURE_MODE"
+          : !accessToken
+            ? "NOT_CONNECTED"
+            : "EMPTY_RESULT";
+      return jsonResponse(
+        {
+          source: "FIXTURE",
+          reason,
+          areaResolved: matchedCoordinates ? area : "Bengaluru",
+          areaFallback: !matchedCoordinates,
+          restaurants: [],
+        },
+        200,
+        requestId,
+      );
+    }
+    return jsonResponse(
+      {
+        source: "SWIGGY_MCP",
+        areaResolved: matchedCoordinates ? area : "Bengaluru",
+        areaFallback: !matchedCoordinates,
+        result,
+      },
+      200,
+      requestId,
+    );
   } catch (error) {
     return errorResponse(error, requestId);
   }
