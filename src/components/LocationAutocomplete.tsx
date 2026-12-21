@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { MapPinLine } from "@phosphor-icons/react";
 
 const POPULAR_AREAS = [
@@ -48,6 +48,7 @@ export function LocationAutocomplete({
   const [remoteSuggestions, setRemoteSuggestions] = useState<string[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId();
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -118,6 +119,7 @@ export function LocationAutocomplete({
         placeholder={placeholder}
         autoComplete="off"
         role="combobox"
+        aria-controls={listboxId}
         aria-expanded={open && suggestions.length > 0}
         aria-autocomplete="list"
         onFocus={() => setOpen(true)}
@@ -147,6 +149,7 @@ export function LocationAutocomplete({
 
       {open && suggestions.length > 0 && (
         <ul
+          id={listboxId}
           role="listbox"
           className="absolute z-40 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-lg"
         >
