@@ -41,8 +41,8 @@ export function PlanningCanvas() {
       <svg className="planning-canvas__route" viewBox="0 0 520 470" fill="none" aria-hidden="true">
         <path d="M64 112C150 42 218 86 248 154c34 76 99 102 203 58" stroke="rgba(247,242,233,.28)" strokeWidth="1.5" strokeDasharray="4 9" />
         <path d="M78 363c72-57 122-62 185-24 60 35 115 34 191-29" stroke="rgba(242,182,94,.34)" strokeWidth="1.5" strokeDasharray="3 10" />
-        <circle cx="248" cy="154" r="4" fill="#f2b65e" />
-        <circle cx="263" cy="339" r="4" fill="#79d7c3" />
+        <circle cx="248" cy="154" r="4" fill="#FC8019" />
+        <circle cx="263" cy="339" r="4" fill="#2DD496" />
       </svg>
 
       <motion.div
