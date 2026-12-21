@@ -68,6 +68,7 @@ test.describe("public responsive and accessibility guardrails", () => {
     await expect(page.getByLabel(/area/i)).toBeEnabled();
     await expect(page.getByLabel(/date and time/i)).toBeEnabled();
     await expect(page.getByLabel(/group size/i)).toBeEnabled();
+    await page.getByLabel(/area/i).fill("Gandhipuram, Coimbatore");
     await page.getByRole("button", { name: /continue to consent/i }).click();
     await page.getByLabel(/everyone joining will be an adult/i).check();
     await page.getByLabel(/permission to coordinate/i).check();
