@@ -60,9 +60,9 @@ html.dark {
   --primary-contrast: #ffffff;
   --success: #2dd496;
   --danger: #ff7a70;
-  --hero-start: #23160f;
-  --hero-mid: #3a1f10;
-  --hero-end: #1c1d24;
+  --hero-start: #1c1917;
+  --hero-mid: #271a13;
+  --hero-end: #14171f;
   --shadow-soft: 0 18px 48px rgba(0, 0, 0, 0.28);
   --shadow-lift: 0 24px 60px rgba(252, 128, 25, 0.18);
   color-scheme: dark;

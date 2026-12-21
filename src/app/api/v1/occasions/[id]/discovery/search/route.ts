@@ -26,29 +26,63 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
     const env = getEnv();
     const targetArea = body.area?.trim() || "Indiranagar Bengaluru";
+    let fallbackReason: string = "FIXTURE_MODE";
     if (env.APP_MODE !== "FIXTURE" && process.env.ALLOW_PROVIDER_READ === "true") {
       const user = await requireUser().catch(() => null);
-      const accessToken = user ? await getSwiggyAccessToken(user.id) : null;
-      if (accessToken) {
-        const resolved = await resolveAreaCoordinates(targetArea);
-        const result = await callSwiggyReadTool(
-          "search_restaurants_dineout",
-          {
-            area: resolved.label,
-            query: body.query || "restaurant",
-            latitude: resolved.latitude,
-            longitude: resolved.longitude,
-          },
-          accessToken,
-        );
-        if (result) {
-          const restaurants = extractSwiggyRestaurants(result);
-          return jsonResponse({ source: "SWIGGY_MCP", capacityConfirmed: false, restaurants }, 200, requestId);
+      if (!user) {
+        fallbackReason = "NOT_SIGNED_IN";
+      } else {
+        const accessToken = await getSwiggyAccessToken(user.id).catch(() => null);
+        if (!accessToken) {
+          fallbackReason = "NOT_CONNECTED";
+        } else {
+          const resolved = await resolveAreaCoordinates(targetArea);
+          try {
+            const result = await callSwiggyReadTool(
+              "search_restaurants_dineout",
+              {
+                query: body.query || "restaurant",
+                latitude: resolved.latitude,
+                longitude: resolved.longitude,
+                limit: 10,
+              },
+              accessToken,
+            );
+            if (result) {
+              const restaurants = extractSwiggyRestaurants(result);
+              if (restaurants.length > 0) {
+                return jsonResponse(
+                  {
+                    source: "SWIGGY_MCP",
+                    areaResolved: resolved.label,
+                    capacityConfirmed: false,
+                    restaurants,
+                  },
+                  200,
+                  requestId,
+                );
+              }
+              fallbackReason = "EMPTY_RESULT";
+            } else {
+              fallbackReason = "EMPTY_RESULT";
+            }
+          } catch {
+            fallbackReason = "MCP_ERROR";
+          }
         }
       }
     }
 
-    return jsonResponse({ source: "FIXTURE", capacityConfirmed: false, restaurants: searchFixtureRestaurants(targetArea, body.query) }, 200, requestId);
+    return jsonResponse(
+      {
+        source: "FIXTURE",
+        reason: fallbackReason,
+        capacityConfirmed: false,
+        restaurants: searchFixtureRestaurants(targetArea, body.query),
+      },
+      200,
+      requestId,
+    );
   } catch (error) {
     return errorResponse(error, requestId);
   }
