@@ -1,6 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useRef } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import { CalendarDots, Check, MapPinLine, ShieldCheck, UsersThree } from "@phosphor-icons/react";
 
 /**
@@ -9,8 +11,30 @@ import { CalendarDots, Check, MapPinLine, ShieldCheck, UsersThree } from "@phosp
  * using an external image asset.
  */
 export function PlanningCanvas() {
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--spotlight-x", `${event.clientX - bounds.left}px`);
+    event.currentTarget.style.setProperty("--spotlight-y", `${event.clientY - bounds.top}px`);
+    event.currentTarget.style.setProperty("--spotlight-alpha", "1");
+  }
+
+  function handlePointerLeave() {
+    canvasRef.current?.style.setProperty("--spotlight-alpha", "0");
+  }
+
   return (
-    <div className="planning-canvas" role="img" aria-label="A private group plan moving from constraints to a shared decision">
+    <div
+      ref={canvasRef}
+      className="planning-canvas"
+      role="img"
+      aria-label="A private group plan moving from constraints to a shared decision"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={{ "--spotlight-x": "72%", "--spotlight-y": "18%", "--spotlight-alpha": "0" } as CSSProperties}
+    >
       <div className="planning-canvas__grid" aria-hidden="true" />
       <div className="planning-canvas__orb planning-canvas__orb--one" aria-hidden="true" />
       <div className="planning-canvas__orb planning-canvas__orb--two" aria-hidden="true" />
@@ -23,8 +47,8 @@ export function PlanningCanvas() {
 
       <motion.div
         className="planning-canvas__card planning-canvas__card--brief"
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 10 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.45, ease: "easeOut" }}
       >
@@ -41,8 +65,8 @@ export function PlanningCanvas() {
 
       <motion.div
         className="planning-canvas__card planning-canvas__card--main"
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={{ scale: 0.96 }}
+        animate={{ scale: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="flex items-start justify-between gap-4">
@@ -64,8 +88,8 @@ export function PlanningCanvas() {
 
       <motion.div
         className="planning-canvas__card planning-canvas__card--decision"
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 10 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
       >

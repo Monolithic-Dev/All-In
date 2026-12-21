@@ -31,7 +31,7 @@ export default function SignupPage() {
   return (
     <main className="app-shell grid min-h-[calc(100vh-4.5rem)] items-center gap-12 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
       <div className="hidden lg:block"><p className="eyebrow">A quieter way to plan</p><h1 className="mt-4 max-w-md text-5xl font-semibold leading-[0.96] tracking-[-0.08em] text-[var(--ink)]">Bring your people in without giving everything away.</h1><p className="mt-6 max-w-sm text-base leading-7 text-[var(--muted)]">Create an account to keep your preferred area, budget, and dietary profile ready for the next outing.</p></div>
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42 }} className="surface mx-auto w-full max-w-md p-7 sm:p-9">
+      <motion.div initial={{ y: 16 }} animate={{ y: 0 }} transition={{ duration: 0.42 }} className="surface mx-auto w-full max-w-md p-7 sm:p-9">
         <div className="mb-7 flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--apricot-soft)] text-[var(--teal)]"><UserPlus className="h-5 w-5" aria-hidden="true" /></div><div><h1 className="text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">Create your account</h1><p className="mt-1 text-xs leading-5 text-[var(--muted)]">Save your defaults. Keep every personal detail private.</p></div></div>
         {error && <div role="alert" className="mb-5 rounded-xl border border-[color-mix(in_srgb,var(--danger)_28%,var(--line))] bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2.5 text-xs text-[var(--danger)]">{error}</div>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

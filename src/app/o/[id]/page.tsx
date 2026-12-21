@@ -505,8 +505,8 @@ export default function OccasionPage() {
 
       {shared && (
         <motion.section
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ y: 18 }}
+          whileInView={{ y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, ease: "easeOut" }}
           className="surface p-6 sm:p-8"
@@ -604,8 +604,8 @@ export default function OccasionPage() {
 
       {evidencePreview && (
         <motion.section
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ y: 18 }}
+          whileInView={{ y: 0 }}
           viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
           className="surface p-6 sm:p-8"
@@ -633,8 +633,8 @@ export default function OccasionPage() {
       )}
 
       <motion.section
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ y: 18 }}
+        whileInView={{ y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
         className="grid gap-6 md:grid-cols-2"

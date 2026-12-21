@@ -68,7 +68,7 @@ export default function NewOccasionPage() {
 
   return (
     <main className="app-shell grid min-w-0 items-center gap-12 lg:grid-cols-[minmax(0,.88fr)_minmax(0,1.12fr)] lg:gap-20">
-      <motion.section className="min-w-0" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.section className="min-w-0" initial={{ x: -14 }} animate={{ x: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}>
         <p className="eyebrow">New private outing</p>
         <h1 className="mt-5 max-w-lg text-[clamp(3rem,7vw,5.4rem)] font-semibold leading-[0.95] tracking-[-0.08em] text-[var(--ink)]">Start with the table, not the negotiation.</h1>
         <p className="mt-6 max-w-md text-base leading-8 text-[var(--muted)]">Set the shared brief, invite your group, and let each person bring their own constraints without putting private numbers on display.</p>
@@ -78,7 +78,7 @@ export default function NewOccasionPage() {
         </div>
       </motion.section>
 
-      <motion.div className="min-w-0" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div className="min-w-0" initial={{ y: 16 }} animate={{ y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}>
         <OutingWizard {...values} busy={busy} error={error} onChange={updateValue} onSubmit={submit} />
       </motion.div>
     </main>
