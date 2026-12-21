@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/ProductIcon";
 import { ModeBanner } from "@/components/ModeBanner";
 import { OccasionNav } from "@/components/occasion/OccasionNav";
 import {
@@ -712,16 +712,6 @@ export default function OccasionPage() {
               >
                 Decline
               </button>
-              {shared.state === "READY_SIM" && (
-                <button
-                  type="button"
-                  onClick={handleReceipt}
-                  disabled={busy || !me?.csrf || !ownProposal}
-                  className="btn-primary relative z-10 px-4 py-2 text-xs disabled:opacity-50"
-                >
-                  Issue simulated receipt
-                </button>
-              )}
             </div>
           )}
 

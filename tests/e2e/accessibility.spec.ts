@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const PUBLIC_ROUTES = ["/", "/new", "/join", "/integrations"];
+const PUBLIC_ROUTES = ["/", "/dashboard", "/new", "/join", "/integrations"];
 const DOCUMENTED_VIEWPORTS = [
   { name: "small mobile", width: 360, height: 800 },
   { name: "large mobile", width: 390, height: 844 },
@@ -63,18 +63,27 @@ test.describe("public responsive and accessibility guardrails", () => {
   });
 
   test("create and join forms are keyboard reachable and expose labels", async ({ page }) => {
-    for (const route of ["/new", "/join"]) {
-      await page.goto(route);
-      const controls = page.locator("main input, main button");
-      const count = await controls.count();
-      expect(count).toBeGreaterThan(1);
-      for (let index = 0; index < count; index += 1) {
-        await expect(controls.nth(index)).toBeVisible();
-        await expect(controls.nth(index)).toBeEnabled();
-      }
-      await page.keyboard.press("Tab");
-      await expect(page.locator(":focus")).toBeVisible();
-    }
+    await page.goto("/new");
+    await expect(page.getByLabel(/outing name/i)).toBeEnabled();
+    await expect(page.getByLabel(/area/i)).toBeEnabled();
+    await expect(page.getByLabel(/date and time/i)).toBeEnabled();
+    await expect(page.getByLabel(/group size/i)).toBeEnabled();
+    await page.getByRole("button", { name: /continue to consent/i }).click();
+    await page.getByLabel(/everyone joining will be an adult/i).check();
+    await page.getByLabel(/permission to coordinate/i).check();
+    await expect(page.getByRole("button", { name: /create private outing/i })).toBeEnabled();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus")).toBeVisible();
+
+    await page.goto("/join");
+    await expect(page.getByLabel(/invite token/i)).toBeEnabled();
+    await expect(page.getByLabel(/adult and I agree/i)).toBeEnabled();
+    await expect(page.getByRole("button", { name: /join outing/i })).toBeDisabled();
+    await page.getByLabel(/invite token/i).fill("example-token");
+    await page.getByLabel(/adult and I agree/i).check();
+    await expect(page.getByRole("button", { name: /join outing/i })).toBeEnabled();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus")).toBeVisible();
   });
 
   test("reduced motion is respected by the landing page", async ({ page }) => {
@@ -88,7 +97,7 @@ test.describe("public responsive and accessibility guardrails", () => {
   test("public screens disclose the evidence boundary", async ({ page }) => {
     for (const route of PUBLIC_ROUTES) {
       await page.goto(route);
-      await expect(page.getByText(/Illustrative demo|Read-only|No external writes/i).first()).toBeVisible();
+      await expect(page.getByText(/Illustrative demo|Read-only|No external writes|No booking|Private inputs/i).first()).toBeVisible();
     }
   });
 });

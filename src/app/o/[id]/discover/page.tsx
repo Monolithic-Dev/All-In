@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Clock3, MapPin, Search, Star } from "lucide-react";
+import { ArrowRight, Clock3, MapPin, Search, Star } from "@/components/ProductIcon";
 
 interface Restaurant {
   id: string;

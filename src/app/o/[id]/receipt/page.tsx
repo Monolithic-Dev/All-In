@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, FileText, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileText, TriangleAlert } from "@/components/ProductIcon";
 
 interface Receipt { reference: string; createdAt: string; simulated: boolean; superseded: boolean; reservationMade: boolean; publicSummary: { venueName?: string; slotStartIso?: string; participantCount?: number } }
 

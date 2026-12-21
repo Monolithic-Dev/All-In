@@ -8,8 +8,10 @@ import { LockKey, UsersThree } from "@phosphor-icons/react";
 import { OutingWizard, type OutingWizardValues } from "@/components/outing/OutingWizard";
 
 function defaultStartAt() {
-  const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  date.setHours(19, 30, 0, 0);
+  // Keep the fixture demo immediately runnable while leaving the date/time
+  // control explicit for hosts who want a different planning window.
+  const date = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  date.setSeconds(0, 0);
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
@@ -65,8 +67,8 @@ export default function NewOccasionPage() {
   }
 
   return (
-    <main className="app-shell grid items-center gap-12 lg:grid-cols-[.88fr_1.12fr] lg:gap-20">
-      <motion.section initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}>
+    <main className="app-shell grid min-w-0 items-center gap-12 lg:grid-cols-[minmax(0,.88fr)_minmax(0,1.12fr)] lg:gap-20">
+      <motion.section className="min-w-0" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}>
         <p className="eyebrow">New private outing</p>
         <h1 className="mt-5 max-w-lg text-[clamp(3rem,7vw,5.4rem)] font-semibold leading-[0.95] tracking-[-0.08em] text-[var(--ink)]">Start with the table, not the negotiation.</h1>
         <p className="mt-6 max-w-md text-base leading-8 text-[var(--muted)]">Set the shared brief, invite your group, and let each person bring their own constraints without putting private numbers on display.</p>
@@ -76,7 +78,7 @@ export default function NewOccasionPage() {
         </div>
       </motion.section>
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div className="min-w-0" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}>
         <OutingWizard {...values} busy={busy} error={error} onChange={updateValue} onSubmit={submit} />
       </motion.div>
     </main>

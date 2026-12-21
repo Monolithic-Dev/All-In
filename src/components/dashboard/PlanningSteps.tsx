@@ -1,4 +1,4 @@
-import { Check, LockKey, PaperPlaneTilt } from "@phosphor-icons/react";
+import { Check, LockKey, PaperPlaneTilt } from "@/components/ProductIcon";
 
 const STEPS = [
   ["01", "Set the scene", "Name the outing and the area."],

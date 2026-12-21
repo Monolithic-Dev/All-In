@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   Utensils,
   WalletCards,
-} from "lucide-react";
+} from "@/components/ProductIcon";
 
 interface ProfileData {
   id: string;

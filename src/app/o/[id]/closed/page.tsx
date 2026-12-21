@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/ProductIcon";
 import { JourneyStateCard } from "@/components/JourneyStateCard";
 
 export default async function ClosedPage({ params }: { params: Promise<{ id: string }> }) {
