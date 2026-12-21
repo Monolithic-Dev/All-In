@@ -61,18 +61,39 @@ function factSummary(fact: EvidenceFact) {
 function FactCard({ fact }: { fact: EvidenceFact }) {
   const config = FACT_LABELS[fact.category] ?? { label: fact.category, icon: Database };
   const Icon = config.icon;
+  const dietaryTags = Array.isArray(fact.payload.dietaryTags)
+    ? fact.payload.dietaryTags.map(String)
+    : [];
+  const sourceLabel = fact.evidenceRef.startsWith("fixture:") ? "Demo sample" : "Live signal";
+
   return (
-    <article className="surface-muted p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--apricot-soft)] text-[var(--teal)]"><Icon size={17} weight="duotone" aria-hidden="true" /></span><div><p className="text-xs font-semibold text-[var(--teal)]">{config.label}</p><h3 className="mt-1 text-base font-semibold text-[var(--ink)]">{factTitle(fact)}</h3></div></div>
-        <span className="rounded-full border border-[color-mix(in_srgb,var(--success)_28%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,var(--surface))] px-2 py-1 text-[10px] font-bold uppercase tracking-[.08em] text-[var(--success)]">Dated</span>
+    <article className="surface-muted flex h-full flex-col justify-between p-5">
+      <div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--apricot-soft)] text-[var(--teal)]">
+              <Icon size={17} weight="duotone" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-[var(--teal)]">{config.label}</p>
+              <h3 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-[var(--ink)]">{factTitle(fact)}</h3>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--success)_28%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,var(--surface))] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[.08em] text-[var(--success)]">
+            {sourceLabel}
+          </span>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{factSummary(fact)}</p>
       </div>
-      <p className="mt-4 text-sm leading-6 text-[var(--muted)]">{factSummary(fact)}</p>
-      <details className="mt-4 border-t border-[var(--line)] pt-3 text-xs">
-        <summary className="cursor-pointer font-semibold text-[var(--teal)]">View technical detail</summary>
-        <p className="mt-3 font-mono text-[11px] text-[var(--muted)]">{fact.evidenceRef}</p>
-        <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-[color-mix(in_srgb,var(--surface)_75%,transparent)] p-3 font-mono text-[11px] leading-5 text-[var(--muted)]">{JSON.stringify(fact.payload, null, 2)}</pre>
-      </details>
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3 text-[11px] text-[var(--muted)]">
+        <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-medium text-[var(--ink)]">Read-only</span>
+        {dietaryTags.map((tag) => (
+          <span key={tag} className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 capitalize">{tag}</span>
+        ))}
+        {fact.category === "CAPACITY" && (
+          <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5">Not a guarantee</span>
+        )}
+      </div>
     </article>
   );
 }
@@ -166,6 +187,12 @@ export default function IntegrationsPage() {
           {loading && !data && [1, 2, 3, 4].map((item) => <div key={item} aria-hidden="true" className="surface-muted animate-pulse p-5"><div className="flex items-center gap-3"><span className="h-9 w-9 rounded-lg bg-[var(--line)]" /><span className="h-3 w-28 rounded-full bg-[var(--line)]" /></div><span className="mt-5 block h-4 w-2/3 rounded-full bg-[var(--line)]" /><span className="mt-3 block h-3 w-full rounded-full bg-[var(--line)]" /><span className="mt-3 block h-3 w-4/5 rounded-full bg-[var(--line)]" /></div>)}
           {(data?.sampleFacts ?? []).map((fact) => <FactCard key={fact.id} fact={fact} />)}
         </div>
+        {data && (data.sampleFacts?.length ?? 0) > 0 && (
+          <details className="mt-6 border-t border-[var(--line)] pt-4 text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--muted)] hover:text-[var(--teal)]">Inspect raw evidence payload (developer)</summary>
+            <pre className="mt-3 max-h-64 overflow-auto rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-4 font-mono text-[11px] leading-5 text-[var(--muted)]">{JSON.stringify(data.sampleFacts, null, 2)}</pre>
+          </details>
+        )}
 
         {isConnected && <div className="mt-10 border-t border-[var(--line)] pt-7"><div className="mb-4 flex items-end justify-between gap-4"><div><p className="eyebrow">Read-only results</p><h3 className="mt-1 text-xl font-semibold text-[var(--ink)]">Dineout venues</h3><p className="mt-1 text-xs text-[var(--muted)]">Live results from the connected evidence source for {area}.</p></div><span className="text-xs font-semibold text-[var(--success)]">{restaurants.length} found</span></div>{restaurants.length === 0 ? <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] p-4 text-sm text-[var(--muted)]">Check evidence to load venues.</p> : <div className="grid gap-4 md:grid-cols-2">{restaurants.map((restaurant) => <article key={restaurant.id} className="surface overflow-hidden">{restaurant.imageUrl && <Image src={restaurant.imageUrl} alt="" width={640} height={256} unoptimized className="h-32 w-full object-cover" />}<div className="p-4"><h4 className="font-semibold text-[var(--ink)]">{restaurant.name}</h4><p className="mt-1 text-xs text-[var(--muted)]">{restaurant.locality ?? restaurant.area ?? area}</p><div className="mt-3 flex flex-wrap gap-2 text-[11px] text-[var(--muted)]">{restaurant.rating?.value && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--success)_10%,var(--surface))] px-2 py-1 text-[var(--success)]"><Star size={12} weight="fill" aria-hidden="true" />{restaurant.rating.value}</span>}{restaurant.costForTwo && <span className="rounded-full bg-[var(--surface-soft)] px-2 py-1">{restaurant.costForTwo}</span>}{restaurant.distance && <span className="rounded-full bg-[var(--surface-soft)] px-2 py-1">{restaurant.distance}</span>}</div></div></article>)}</div>}</div>}
       </section>

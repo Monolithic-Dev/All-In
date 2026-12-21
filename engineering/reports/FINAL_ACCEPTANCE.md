@@ -44,12 +44,12 @@ This ledger is deliberately conservative. `PASS` means the named evidence exists
 | T38 | Live MCP schema | BLOCKED | Requires authorized provider runtime |
 | T39 | No provider writes | PASS | Fixture adapter and allowlist boundary |
 | T40 | Responsive/accessibility | PASS | CI run 50732587199: 360/390/768/1440 viewports, 200% zoom, keyboard labels, and reduced motion passed |
-| T41 | Solver performance | NOT RUN | Run benchmark and record machine, n, median, p95 |
+| T41 | Solver performance | PASS | `pnpm benchmark:solver`: `30x7x12x20`, median `0.0042 ms`, p95 `0.0075 ms`, `n=50400` (i7-13620H, 16 cores, Node v26.5.0) |
 | T42 | DB concurrency | NOT RUN | Run isolated PostgreSQL concurrency rehearsal |
 | T43 | Restart persistence | NOT RUN | Stop/start app and verify saved synthetic state |
 | T44 | Privacy browser audit | PASS | CI run 50732587199: `tests/e2e/privacy.spec.ts` passed |
 | T45 | Fixture CLI price change | NOT RUN | Run guarded CLI rehearsal |
-| T46 | OpenAPI runtime conformance | UNPROVEN | Existing inventory tests are structural, not response-by-response |
+| T46 | OpenAPI runtime conformance | PARTIAL | `tests/contract/openapiRuntimeConformance.test.ts` verifies `/healthz` and `/readyz` runtime envelopes against `docs/contracts/openapi.json`; authenticated cookie-scoped routes still need runtime tests |
 | T47 | Clean-clone release rehearsal | NOT RUN | Follow `RELEASE_RUNBOOK.md` |
 | T48 | Repair browser journey | PASS | CI run 50732587199: six-context superseded-plan repair, re-consent, and receipt journey passed |
 | T49 | Duplicate active session guard | PASS | CI run 50732587199: active-session guard unit coverage passed in the full unit suite |
