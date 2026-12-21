@@ -25,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = await parseJsonBody(request, schema);
 
     const env = getEnv();
-    const targetArea = body.area?.trim() || "Indiranagar Bengaluru";
+    const targetArea = body.area?.trim() ?? "";
     let fallbackReason: string = "FIXTURE_MODE";
     let fallbackDetail: string | undefined;
     if (env.APP_MODE !== "FIXTURE" && process.env.ALLOW_PROVIDER_READ === "true") {

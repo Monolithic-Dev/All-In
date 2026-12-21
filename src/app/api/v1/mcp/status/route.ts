@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     return errorResponse(error, requestId);
   }
   const url = new URL(request.url);
-  const area = url.searchParams.get("area") ?? "Indiranagar";
+  const area = url.searchParams.get("area")?.trim() ?? "";
   const env = getEnv();
   const slotStart = new Date(Date.now() + 3600_000).toISOString();
   const slotEnd = new Date(Date.now() + 7200_000).toISOString();

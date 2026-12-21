@@ -122,7 +122,7 @@ function FactCard({ fact }: { fact: EvidenceFact }) {
 }
 
 export default function IntegrationsPage() {
-  const [area, setArea] = useState("Indiranagar");
+  const [area, setArea] = useState("");
   const [searchQuery, setSearchQuery] = useState("restaurant");
   const [data, setData] = useState<McpStatusResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -130,6 +130,10 @@ export default function IntegrationsPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
 
   async function fetchEvidence(targetArea: string) {
+    if (!targetArea.trim()) {
+      setError("Enter an area to check live Swiggy evidence.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -145,6 +149,11 @@ export default function IntegrationsPage() {
   }
 
   async function searchRestaurants(targetArea: string, targetQuery: string) {
+    if (!targetArea.trim()) {
+      setError("Enter an area to search live Swiggy venues.");
+      setRestaurants([]);
+      return;
+    }
     try {
       const response = await fetch(
         `/api/v1/mcp/search?area=${encodeURIComponent(targetArea)}&query=${encodeURIComponent(targetQuery.trim() || "restaurant")}`,
@@ -172,10 +181,6 @@ export default function IntegrationsPage() {
       setError("The venue search could not be completed. Your existing evidence is still available.");
     }
   }
-
-  useEffect(() => {
-    void fetchEvidence("Indiranagar");
-  }, []);
 
   useEffect(() => {
     if (data?.status === "connected" && restaurants.length === 0) {

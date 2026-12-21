@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     enforceRateLimit(requestRateLimitKey(request, "mcp-search"), 30, 60_000);
     const url = new URL(request.url);
     const query = url.searchParams.get("query")?.trim() || "restaurant";
-    const area = url.searchParams.get("area")?.trim() || "Indiranagar";
+    const area = url.searchParams.get("area")?.trim() ?? "";
     const resolved = await resolveAreaCoordinates(area);
     const coordinates = { latitude: resolved.latitude, longitude: resolved.longitude };
     const env = getEnv();
