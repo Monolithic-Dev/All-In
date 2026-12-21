@@ -194,7 +194,7 @@ export default function ProfilePage() {
 
   return (
     <main className="app-shell max-w-5xl">
-      <motion.header initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="flex flex-wrap items-end justify-between gap-5 border-b border-[var(--line)] pb-8">
+      <motion.header initial={{ y: 10 }} animate={{ y: 0 }} transition={{ duration: 0.35 }} className="flex flex-wrap items-end justify-between gap-5 border-b border-[var(--line)] pb-8">
         <div>
           <p className="eyebrow">Account settings</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.02] tracking-[-0.07em] text-[var(--ink)] sm:text-5xl">Your private defaults.</h1>
@@ -207,7 +207,7 @@ export default function ProfilePage() {
       {savedMsg && <div role="status" aria-live="polite" className="mt-6 flex items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,var(--surface))] px-4 py-3 text-sm text-[var(--success)]"><Check className="h-4 w-4" aria-hidden="true" />{savedMsg}</div>}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.12fr_.88fr]">
-        <motion.form initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.04 }} onSubmit={handleSave} className="surface p-6 sm:p-8">
+        <motion.form initial={{ y: 10 }} animate={{ y: 0 }} transition={{ duration: 0.4, delay: 0.04 }} onSubmit={handleSave} className="surface p-6 sm:p-8">
           <div className="flex items-center gap-3 border-b border-[var(--line)] pb-5">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-soft)] text-[var(--teal)]"><CircleUserRound className="h-5 w-5" aria-hidden="true" /></span>
             <div><p className="text-base font-semibold text-[var(--ink)]">Profile details</p><p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--muted)]"><Mail className="h-3 w-3" aria-hidden="true" />{profile.email}</p></div>
@@ -220,7 +220,7 @@ export default function ProfilePage() {
           </div>
           <button type="submit" disabled={saving} className="btn-primary mt-7 w-full px-4 py-3.5 disabled:opacity-50">{saving ? "Saving..." : "Save changes"}<Check className="h-4 w-4" aria-hidden="true" /></button>
         </motion.form>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><ProfileBenefits /></motion.div>
+        <motion.div initial={{ y: 10 }} animate={{ y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><ProfileBenefits /></motion.div>
       </div>
     </main>
   );

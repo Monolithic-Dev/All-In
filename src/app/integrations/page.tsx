@@ -118,7 +118,7 @@ export default function IntegrationsPage() {
   const liveDiscoveryEnabled = Boolean(data && data.capabilities.mode !== "FIXTURE");
   return (
     <main className="app-shell max-w-5xl overflow-x-clip">
-      <motion.header initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mb-10 flex flex-wrap items-end justify-between gap-6">
+      <motion.header initial={{ y: 12 }} animate={{ y: 0 }} transition={{ duration: 0.35 }} className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow">Evidence connection</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-[.96] tracking-[-.08em] text-[var(--ink)]">Connect the facts behind the plan.</h1>

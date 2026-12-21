@@ -17,14 +17,11 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [account, setAccount] = useState<{ displayName: string; email: string } | null>(null);
-  const [accountLoading, setAccountLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
   const isOutingWorkspace = pathname?.startsWith("/o/") ?? false;
 
   useEffect(() => {
     let active = true;
-    setAccountLoading(true);
-
     fetch("/api/v1/profile", { cache: "no-store" })
       .then(async (response) => {
         if (!active) return;
@@ -44,9 +41,6 @@ export function Navbar() {
       })
       .catch(() => {
         if (active) setAccount(null);
-      })
-      .finally(() => {
-        if (active) setAccountLoading(false);
       });
 
     return () => {
@@ -98,7 +92,7 @@ export function Navbar() {
 
           <ThemeToggle />
 
-          {!accountLoading && account ? (
+          {account ? (
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -110,7 +104,7 @@ export function Navbar() {
               <SignOut size={17} weight="duotone" aria-hidden="true" />
               <span className="hidden sm:inline">{loggingOut ? "Signing out…" : "Sign out"}</span>
             </button>
-          ) : !accountLoading ? (
+          ) : (
             <Link
               href="/login"
               aria-label="Sign in"
@@ -119,8 +113,6 @@ export function Navbar() {
               <SignIn size={17} weight="duotone" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </Link>
-          ) : (
-            <span className="ml-1 h-9 w-9 rounded-lg bg-[var(--surface-soft)]" aria-hidden="true" />
           )}
         </nav>
       </div>
