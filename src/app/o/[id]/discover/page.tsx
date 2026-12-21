@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Clock3, MapPin, Plug, Search, Star, Utensils } from "@/components/ProductIcon";
+import { formatDiscoveryInspectError } from "@/lib/discoveryError";
 
 interface MenuItem {
   id: string;
@@ -176,6 +177,8 @@ export default function DiscoverPage() {
           ? "Read-only inventory windows available. Group seating capacity is not confirmed by discovery."
           : "No slot available for this window.",
       );
+    } catch (reason) {
+      setError(formatDiscoveryInspectError(reason));
     } finally {
       setInspectBusy(false);
     }
