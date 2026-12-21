@@ -68,8 +68,24 @@ export function assertSameOrigin(request: Request): void {
     requestOrigin = undefined;
   }
 
+  const requestHost = request.headers.get("host");
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  let hostOrigin: string | undefined;
+  if (requestHost) {
+    const protocol = forwardedProto === "http" || forwardedProto === "https"
+      ? `${forwardedProto}:`
+      : requestOrigin
+        ? new URL(requestOrigin).protocol
+        : undefined;
+    if (protocol) hostOrigin = `${protocol}//${requestHost}`;
+  }
+
   const configuredOrigin = new URL(getEnv().APP_ORIGIN).origin;
-  if (receivedOrigin !== configuredOrigin && receivedOrigin !== requestOrigin) {
+  if (
+    receivedOrigin !== configuredOrigin &&
+    receivedOrigin !== requestOrigin &&
+    receivedOrigin !== hostOrigin
+  ) {
     throw new AppError(403, "ACCESS_DENIED", "Origin mismatch.");
   }
 }
