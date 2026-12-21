@@ -16,6 +16,7 @@ interface EvidenceFact {
 interface McpStatusResponse {
   status: string;
   capabilities: { mode: string; allowExternalWrites: boolean; allowedTools: string[] };
+  requiresAuth?: boolean;
   sampleFacts: EvidenceFact[];
   sampleRestaurants?: SampleRestaurant[];
   live?: { configured?: boolean; tools?: Array<{ name: string; allowed: boolean }> };
@@ -175,6 +176,7 @@ export default function IntegrationsPage() {
   useEffect(() => { void fetchEvidence("Indiranagar"); }, []);
 
   const isConnected = data?.status === "connected";
+  const isChecking = loading && !data;
   const liveDiscoveryEnabled = Boolean(data && data.capabilities.mode !== "FIXTURE");
   return (
     <main className="app-shell max-w-5xl overflow-x-clip">
@@ -183,8 +185,16 @@ export default function IntegrationsPage() {
           <p className="eyebrow">Evidence connection</p>
           <h1 className="mt-3 max-w-3xl text-[clamp(2.5rem,5vw,4.5rem)] font-semibold leading-[.96] tracking-[-.08em] text-[var(--ink)]">Connect the facts behind the plan.</h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-[var(--muted)] sm:text-base">Read-only Dineout evidence for menus, charges, time windows, and capacity signals. This workspace cannot place an order or charge a payment method.</p>
-          {liveDiscoveryEnabled ? (
-            <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Connect Swiggy Dineout</a>
+          {isChecking ? (
+            <button type="button" disabled className="btn-secondary mt-6 px-4 py-3 text-sm opacity-75">
+              <Plug size={17} weight="duotone" aria-hidden="true" />Checking connection…
+            </button>
+          ) : liveDiscoveryEnabled ? (
+            data?.requiresAuth ? (
+              <a href="/login" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />Sign in to connect Swiggy Dineout</a>
+            ) : (
+              <a href="/api/v1/mcp/auth/start" className="btn-primary mt-6 px-4 py-3 text-sm"><Plug size={17} weight="duotone" aria-hidden="true" />{isConnected ? "Reconnect Swiggy Dineout" : "Connect Swiggy Dineout"}</a>
+            )
           ) : (
             <div className="mt-6 space-y-2">
               <button type="button" disabled className="btn-secondary px-4 py-3 text-sm" title="Live provider access is disabled in the synthetic demo environment"><Plug size={17} weight="duotone" aria-hidden="true" />Live connection disabled in demo</button>
@@ -192,7 +202,7 @@ export default function IntegrationsPage() {
             </div>
           )}
         </div>
-        <span className="status-pill px-3.5 py-1.5"><CheckCircle size={16} weight="duotone" aria-hidden="true" />{loading ? "Checking…" : isConnected ? "Connected · read-only" : "Demo evidence"}</span>
+        <span className="status-pill px-3.5 py-1.5"><CheckCircle size={16} weight="duotone" aria-hidden="true" />{loading ? "Checking…" : isConnected ? "Connected · read-only" : liveDiscoveryEnabled ? "Ready to connect" : "Demo evidence"}</span>
       </motion.header>
 
       <div className="mb-8 grid gap-5 md:grid-cols-[1.1fr_.9fr]">
