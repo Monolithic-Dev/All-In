@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { getFixtureRestaurantSlots } from "@/adapters/mcp/fixtureAdapter";
+import { callSwiggyReadTool } from "@/adapters/mcp/swiggyClient";
+import { getSwiggyAccessToken } from "@/server/auth/swiggy";
+import { getEnv } from "@/server/env";
 import { assertSameOrigin, requireActor } from "@/server/http/auth";
 import { AppError, errorResponse, getRequestId, jsonResponse } from "@/server/http/response";
+import { requireUser } from "@/server/http/userAuth";
 import { parseJsonBody } from "@/server/http/validation";
 
 const schema = z.object({
@@ -18,6 +22,27 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const actor = await requireActor(id, request);
     if (actor.role !== "HOST") throw new AppError(403, "FORBIDDEN", "Only the host can check slots.");
     const body = await parseJsonBody(request, schema);
+
+    const env = getEnv();
+    if (env.APP_MODE !== "FIXTURE" && process.env.ALLOW_PROVIDER_READ === "true") {
+      const user = await requireUser().catch(() => null);
+      const accessToken = user ? await getSwiggyAccessToken(user.id) : null;
+      if (accessToken) {
+        const result = await callSwiggyReadTool(
+          "get_available_slots",
+          {
+            restaurantId: body.restaurantId,
+            startIso: body.startIso,
+            endIso: body.endIso,
+          },
+          accessToken,
+        );
+        if (result) {
+          return jsonResponse({ source: "SWIGGY_MCP", capacityConfirmed: false, ...(typeof result === "object" ? result : { slots: result }) }, 200, requestId);
+        }
+      }
+    }
+
     const slots = getFixtureRestaurantSlots(body.restaurantId, body.startIso, body.endIso);
     if (!slots) throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found.");
     return jsonResponse({ source: "FIXTURE", capacityConfirmed: false, ...slots }, 200, requestId);
