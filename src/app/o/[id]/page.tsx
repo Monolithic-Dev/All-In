@@ -74,6 +74,16 @@ interface EvidencePreview {
     category: string;
     payload: Record<string, unknown>;
   }>;
+  sampleRestaurants?: Array<{
+    id: string;
+    name: string;
+    cuisine: string[];
+    locality: string;
+    rating: number;
+    costForTwoPaise: number;
+    distanceKm: number;
+    offerLabel?: string;
+  }>;
 }
 
 export default function OccasionPage() {
@@ -599,7 +609,7 @@ export default function OccasionPage() {
 
       <div className="space-y-3">
         <OccasionNav occasionId={occasionId} />
-        <ModeBanner mode={shared.mode === "LIVE_READ_ONLY" ? "LIVE_READ_ONLY" : "FIXTURE"} />
+        <ModeBanner mode={shared.mode === "LIVE_READ_ONLY" || evidencePreview?.status === "connected" ? "LIVE_READ_ONLY" : "FIXTURE"} />
       </div>
 
       {evidencePreview && (
@@ -613,22 +623,62 @@ export default function OccasionPage() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="eyebrow">Evidence preview</p>
-              <h2 className="mt-2 text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">Available dining option</h2>
-              <p className="mt-1 text-sm text-[var(--muted)]">Review the source before loading it into the planner.</p>
+              <h2 className="mt-2 text-xl font-semibold tracking-[-0.04em] text-[var(--ink)]">
+                {evidencePreview.status === "connected" ? "Connected dining options" : "Available dining options"}
+              </h2>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                {evidencePreview.status === "connected"
+                  ? "Swiggy Dineout MCP is connected. Open Discover to browse live venues, menus, and slots."
+                  : "Review venues before loading evidence into the planner."}
+              </p>
             </div>
-            <span className="status-pill px-3 py-1.5">
-              {evidencePreview.status === "connected" ? "Connected source · read-only" : "Demo evidence"}
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="status-pill px-3 py-1.5">
+                {evidencePreview.status === "connected" ? "Connected · read-only" : "Demo evidence"}
+              </span>
+              <Link href={`/o/${occasionId}/discover`} className="btn-primary px-3.5 py-2 text-xs">
+                Open Discover →
+              </Link>
+            </div>
           </div>
-          {evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (
-            <div key={String(fact.payload.venueId)} className="surface-muted mt-5 flex flex-wrap items-center justify-between gap-4 p-4">
-              <div>
-                <p className="font-semibold text-[var(--ink)]">{String(fact.payload.venueName ?? "Dining venue")}</p>
-                <p className="mt-1 text-sm text-[var(--muted)]">{String(fact.payload.mealName ?? "Menu option")}</p>
-              </div>
-              <p className="font-mono text-sm font-semibold text-[var(--teal)]">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
+
+          {evidencePreview.sampleRestaurants && evidencePreview.sampleRestaurants.length > 0 ? (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {evidencePreview.sampleRestaurants.slice(0, 3).map((venue) => (
+                <Link
+                  key={venue.id}
+                  href={`/o/${occasionId}/discover`}
+                  className="surface-muted flex flex-col justify-between p-4 transition-colors hover:border-[var(--primary)]"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-1 font-semibold text-[var(--ink)]">{venue.name}</p>
+                      <span className="shrink-0 rounded-full bg-[var(--success)] px-2 py-0.5 text-[10px] font-bold text-white">
+                        ★ {venue.rating.toFixed(1)}
+                      </span>
+                    </div>
+                    <p className="mt-1 line-clamp-1 text-xs text-[var(--muted)]">
+                      {venue.cuisine.join(", ")} · {venue.locality}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2.5 text-xs">
+                    <span className="font-medium text-[var(--coral)]">{venue.offerLabel ?? `${venue.distanceKm} km`}</span>
+                    <span className="font-mono font-semibold text-[var(--teal)]">₹{Math.round(venue.costForTwoPaise / 100)} for two</span>
+                  </div>
+                </Link>
+              ))}
             </div>
-          ))}
+          ) : (
+            evidencePreview.sampleFacts.filter((fact) => fact.category === "MENU").map((fact) => (
+              <div key={String(fact.payload.venueId)} className="surface-muted mt-5 flex flex-wrap items-center justify-between gap-4 p-4">
+                <div>
+                  <p className="font-semibold text-[var(--ink)]">{String(fact.payload.venueName ?? "Dining venue")}</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{String(fact.payload.mealName ?? "Menu option")}</p>
+                </div>
+                <p className="font-mono text-sm font-semibold text-[var(--teal)]">₹{(Number(fact.payload.basePricePaise ?? 0) / 100).toFixed(0)} / person</p>
+              </div>
+            ))
+          )}
         </motion.section>
       )}
 
